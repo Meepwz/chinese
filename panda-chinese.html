@@ -101,6 +101,9 @@ body{background:linear-gradient(180deg,#c4e8ff 0%,#fff1c9 100%) fixed}
 .chip{background:#fff3c4;border-bottom:4px solid #ffd24d}
 }
 .pad.wr{overflow:hidden;width:calc(var(--c)*var(--n));aspect-ratio:var(--n)}.pad.wr .gd{background-size:calc(100% / var(--n)) 100%}.pad.wr.m .g{letter-spacing:calc(var(--c)*.2)}.pad.wr .g{visibility:visible;color:var(--text);opacity:.25;font-size:calc(var(--c)*.8)}.pad.wr.wrs .g{opacity:.4}
+.sqq{font-size:calc(var(--fs,21px) + 1px)!important;line-height:1.4;margin:0;padding-top:4px}
+.sqo{display:flex;flex-direction:column;gap:8px;padding:2px 2px 8px}
+.sqo .opt{flex:none;flex-direction:row;justify-content:flex-start;text-align:left;min-height:48px;font-size:var(--fs,21px);line-height:1.35;padding:calc(var(--fs,21px)*.35) 14px}
 </style>
 </head>
 <body>
@@ -119,8 +122,8 @@ function txt(s){return s.w.map(function(x){return x[0]}).join('')}
 
 /* storage: streak, stars, stickers */
 var D={streak:0,last:'',st:[],done:{},cu:[],hist:[]};
-try{var j=JSON.parse(localStorage.getItem('hz_kid'));if(j)D=Object.assign(D,j)}catch(e){}
-function save(){try{localStorage.setItem('hz_kid',JSON.stringify(D))}catch(e){}}
+try{var j=JSON.parse(localStorage.getItem('hz_kid_pc'));if(j)D=Object.assign(D,j)}catch(e){}
+function save(){try{localStorage.setItem('hz_kid_pc',JSON.stringify(D))}catch(e){}}
 function today(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
 function dn(s){var p=s.split('-');return Math.round(Date.UTC(+p[0],p[1]-1,+p[2])/864e5)}
 function streak(){return D.last&&dn(today())-dn(D.last)<=1?D.streak:0}
@@ -177,7 +180,8 @@ function build(l){if(l.sq)return bs(l);if(l.mg)return bq(l);
 function vHome(){
   var sb=S.sub||'zh',tot=0,n=streak();AL().forEach(function(l){tot+=D.done[l.id]||0});
   return '<div class="screen"><div class="bar"><span class="pill fire"><b>🔥</b> '+n+' วัน</span><span class="pill">⭐ '+tot+'</span></div>'+
-  '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:4px 0">'+[['zh','🐼 ภาษาจีน'],['sci','🔬 วิทยาศาสตร์'],['hp','💪 สุขศึกษา'],['his','📜 ประวัติ'],['eng','🔤 English'],['en2','🔠 ภาษาอังกฤษ'],['th','📖 ภาษาไทย']].map(function(t){return '<button class="btn'+(sb===t[0]?'':' alt')+'" style="flex:1;min-width:30%;min-height:52px;font-size:16px;padding:4px" data-a="sub" data-v="'+t[0]+'">'+t[1]+'</button>'}).join('')+'</div><div style="text-align:center;font-size:34px;font-weight:700;margin:2px 0">📝 '+({sci:'สอบวิทยาศาสตร์',hp:'สอบสุขศึกษา-พลศึกษา',his:'สอบประวัติศาสตร์',eng:'สอบ English for Communication',en2:'สอบภาษาอังกฤษ (Units 5–6)'}[sb]||'สอบภาษาจีน')+'</div><div class="mas"><div class="panda">🐼</div><div class="bub">'+(n?'วันนี้มาสอบต่อกันนะ!':'สวัสดี! มาสอบภาษาจีนกัน')+'</div></div><div class="scroll">'+
+  '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:4px 0">'+[['zh','🐼 ภาษาจีน'],['sci','🔬 วิทยาศาสตร์'],['hp','💪 สุขศึกษา'],['his','📜 ประวัติ'],['eng','🔤 English'],['en2','🔠 ภาษาอังกฤษ'],['th','📖 ภาษาไทย']].map(function(t){return '<button class="btn'+(sb===t[0]?'':' alt')+'" style="flex:1;min-width:30%;min-height:52px;font-size:16px;padding:4px" data-a="sub" data-v="'+t[0]+'">'+t[1]+'</button>'}).join('')+'</div>'+
+  '<div class="scroll">'+
   AL().map(function(l,i){if((l.sub||'zh')!==sb)return '';var s=D.done[l.id]||0;return (l.c?'<div style="display:flex;align-items:center;gap:8px">':'')+'<button class="lcard" style="--col:'+l.col+'" data-a="open" data-v="'+i+'"><span class="le">'+l.e+'</span><span class="lt">'+l.t+'</span><span class="ls">'+[1,2,3].map(function(k){return k<=s?'⭐':'☆'}).join('')+'</span></button>'+(l.c?'<button class="x" data-a="edit" data-v="'+(i-LS.length)+'" aria-label="แก้ไข">✏️</button></div>':'')}).join('')+'<button class="btn" data-a="hs" style="margin-bottom:10px">📊 ประวัติคะแนน (สำหรับผู้ปกครอง)</button><button class="btn alt" data-a="bk" style="margin-bottom:10px">💾 สำรอง / ย้ายข้อมูลไปเครื่องอื่น</button>'+(sb==='zh'?'<button class="btn alt" data-a="new" style="margin-bottom:6px">➕ เพิ่มบทเรียนของฉัน</button>':'')+
   '<p class="h2">สติกเกอร์ของฉัน</p><div class="stk">'+(D.st.length?D.st.map(function(s){return '<span>'+s+'</span>'}).join(''):'<span class="sub">ผ่านด่านเพื่อสะสมสติกเกอร์</span>')+'</div></div></div>';
 }
@@ -262,7 +266,7 @@ function bWt(c){var w=c.w,sh=S.wsh;
   (sh?'<div class="zh sm" style="margin-top:8px">'+w.z+'</div><p class="sub">เทียบกับคำที่เขียน แล้วเลือกผล (ผู้ปกครองช่วยตรวจได้)</p><div style="display:flex;gap:10px"><button class="btn ok" style="flex:1" data-a="wok">✅ เขียนถูก</button><button class="btn no" style="flex:1" data-a="wno">❌ ยังไม่ถูก</button></div>':
   '<div style="margin-top:10px"><button class="snd sm" data-a="clr" aria-label="ล้างกระดาน">🧹</button></div><button class="btn" style="margin-top:12px" data-a="wshow"'+(S.pad.length?'':' disabled')+'>เขียนเสร็จแล้ว ตรวจคำตอบ</button>')+'</div>'}
 function bs(l){return shuf(l.sq.slice()).map(function(x){var o=[{id:'a',t:x[2]}].concat(x[3].map(function(d,j){return {id:'d'+j,t:d}}));return {k:'sq',e:l.sub==='eng'?'':x[0],q:x[1],o:shuf(o),a:'a',ans:'<b>'+x[2]+'</b>'}})}
-function bSq(c){return (c.e?'<div class="center" style="flex:none"><div style="font-size:84px;line-height:1.1">'+c.e+'</div></div>':'')+'<p class="q" style="margin:4px 0 8px">'+c.q+'</p><div class="scroll" style="display:flex;flex-direction:column;gap:8px;justify-content:flex-start">'+c.o.map(function(o){return '<button class="opt"'+(S.wrong.indexOf(o.id)>=0?' disabled':'')+' data-a="opt" data-v="'+o.id+'" style="flex:none;min-height:64px;flex-direction:row;justify-content:flex-start;text-align:left;font-size:21px;padding:10px 16px">'+o.t+'</button>'}).join('')+'</div>'}
+function bSq(c){return '<p class="q sqq">'+c.q+'</p><div class="scroll sqo">'+c.o.map(function(o){return '<button class="opt"'+(S.wrong.indexOf(o.id)>=0?' disabled':'')+' data-a="opt" data-v="'+o.id+'">'+o.t+'</button>'}).join('')+'</div>'}
 function bOr(c){
   var rem=c.bank.filter(function(w){return S.pk.indexOf(w)<0});
   return '<p class="q">เรียงคำให้เป็นประโยค</p><div class="th" style="text-align:center">'+c.s.th+'</div>'+snd(txt(c.s),1)+'<div class="slot">'+S.pk.map(function(w){return '<button class="chip" data-a="un" data-v="'+w+'">'+cp(c,w)+'</button>'}).join('')+'</div><div class="scroll" style="display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start">'+rem.map(function(w){return '<button class="chip" data-a="or" data-v="'+w+'">'+cp(c,w)+'</button>'}).join('')+'</div><button class="btn" data-a="ock"'+(S.pk.length===c.bank.length?'':' disabled')+'>ตรวจคำตอบ</button>';
@@ -292,7 +296,15 @@ function vRes(){
 function render(){
   $.innerHTML=S.r==='home'?vHome():S.r==='ex'?vEx():S.r==='ed'?vEd():S.r==='bk'?vBk():S.r==='hs'?vHs():vRes();
   if(S.r==='ex'&&(cs().k==='st'||cs().k==='wt'))setupPad();
+  fit();
 }
+function fit(){
+  var o=document.querySelector('.sqo');if(!o)return;
+  var sc=o.parentNode,f=21;sc.style.setProperty('--fs',f+'px');
+  while(o.scrollHeight>o.clientHeight&&f>15){f-=.5;sc.style.setProperty('--fs',f+'px')}
+}
+window.addEventListener('resize',fit);
+if(document.fonts){document.fonts.ready.then(fit);document.fonts.addEventListener('loadingdone',fit)}
 
 /* tracing pad */
 function setupPad(){
