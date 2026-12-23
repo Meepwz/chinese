@@ -43,6 +43,9 @@
     }
     #sidebar { overflow-y: auto; }
     #sidebar > * { flex-shrink: 0; }
+    .md-table { border-collapse: collapse; width: 100%; margin: 8px 0; }
+    .md-table th, .md-table td { border: 1px solid #cbd5e1; padding: 6px 8px; }
+    .md-table th { background: #e0e7ff; }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 h-screen flex overflow-hidden">
@@ -315,7 +318,8 @@
           </label>
           <textarea id="docs-input" rows="5" placeholder="วางบันทึกการประชุม หรือหัวข้อเอกสาร HR / คปอ. ที่ต้องการให้ AI ร่าง..." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-blue-500"></textarea>
           <div class="flex gap-2">
-            <button type="button" onclick="runSimpleModule('docs-input','docs-out','สรุปการประชุมและกำหนดผู้รับผิดชอบ (Action Items) พร้อมตารางชัดเจน:')" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded-xl">✨ สรุปเอกสาร / รายงาน</button>
+            <button type="button" onclick="runSimpleModule('docs-input','docs-out','สรุปให้สั้นและเข้าใจง่าย เป็นภาษาไทย: ประเด็นสำคัญไม่เกิน 3 ข้อ ตาราง 1 ตาราง และสิ่งที่ต้องทำไม่เกิน 3 ข้อ ห้ามแต่งข้อมูล:')" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded-xl">✨ สรุปเอกสาร / รายงาน</button>
+            <button type="button" onclick="runInfographic()" class="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm rounded-xl">📊 สรุปเป็นภาพ</button>
             <button type="button" onclick="copyText('docs-out')" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-xs rounded-xl">คัดลอก</button>
           </div>
           <div id="docs-out" class="text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded-xl p-4 min-h-[120px] preview-output">ผลลัพธ์จะแสดงที่นี่</div>
@@ -682,6 +686,45 @@
       return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
+    function renderInfographic(d) {
+      const e = v => escapeHtml(String(v == null ? '' : v));
+      const people = (d.people || []).filter(p => p.dates && p.dates.length).map(p => Object.assign({}, p, { dates: Array.from(new Set(p.dates)).sort() }));
+      const day = iso => new Date(iso + 'T00:00:00').toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short' });
+      let kpis = d.kpis || [], bars = d.bars || [], grid = '', warn = [];
+      if (people.length) {
+        const dates = Array.from(new Set(people.flatMap(p => p.dates))).sort();
+        bars = dates.map(x => ({ label: day(x), value: people.filter(p => p.dates.includes(x)).length }));
+        const peak = bars.reduce((a, b) => b.value > a.value ? b : a);
+        kpis = [{ label: 'คนลา', value: people.length }, { label: 'วันลารวม (คน-วัน)', value: people.reduce((n, p) => n + p.dates.length, 0) }, { label: 'ลามากสุด ' + peak.label, value: peak.value + ' คน' }];
+        warn = people.filter(p => p.statedDays && Number(p.statedDays) !== p.dates.length).map(p => p.name + ': ในไฟล์ระบุ ' + p.statedDays + ' วัน แต่อ่านวันที่ได้ ' + p.dates.length + ' วัน');
+        grid = '<div style="overflow-x:auto"><table class="md-table"><tr><th>ชื่อ / แผนก</th>' + dates.map(x => '<th>' + e(day(x)) + '</th>').join('') + '</tr>' +
+          people.map(p => '<tr><td>' + e(p.name) + '<br><small>' + e(p.dept) + '</small></td>' + dates.map(x => p.dates.includes(x) ? '<td style="background:#f97316;color:#fff;text-align:center">ลา</td>' : '<td></td>').join('') + '</tr>').join('') + '</table></div>';
+      }
+      const max = Math.max(1, ...bars.map(b => Number(b.value) || 0));
+      return '<h3 style="font-size:1.25rem">' + e(d.title) + '</h3>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0">' + kpis.map(k => '<div style="flex:1;min-width:120px;background:#1d4ed8;color:#fff;border-radius:12px;padding:12px;text-align:center"><div style="font-size:2rem;font-weight:700">' + e(k.value) + '</div>' + e(k.label) + '</div>').join('') + '</div>' +
+        bars.map(b => '<div style="display:flex;align-items:center;gap:8px;margin:4px 0"><span style="width:110px">' + e(b.label) + '</span><div style="flex:1"><div style="height:20px;border-radius:6px;background:#f97316;width:' + ((Number(b.value) || 0) / max * 100) + '%"></div></div><strong>' + e(b.value) + '</strong></div>').join('') +
+        grid +
+        ((d.actions || []).length ? '<h3>ต้องทำ</h3>' + d.actions.map(a => '<p>✅ ' + e(a) + '</p>').join('') : '') +
+        (warn.length ? '<div style="background:#fef3c7;border-radius:8px;padding:8px;margin-top:8px">⚠️ ตรวจกับไฟล์ต้นฉบับ<br>' + warn.map(e).join('<br>') + '</div>' : '');
+    }
+
+    async function runInfographic() {
+      const val = document.getElementById('docs-input').value.trim();
+      if (!val) { showToast('กรุณาแนบไฟล์หรือกรอกข้อมูลก่อนครับ', 'bg-amber-600'); return; }
+      const out = document.getElementById('docs-out');
+      out.textContent = 'กำลังสร้างภาพสรุป...';
+      try {
+        const res = await callGeminiRaw('อ่านข้อมูลแล้วตอบเป็น JSON เท่านั้น รูปแบบ {"title":"","people":[{"name":"","dept":"","dates":["YYYY-MM-DD"],"statedDays":0}],"kpis":[{"label":"","value":0}],"bars":[{"label":"","value":0}],"actions":[""]}\n' +
+          'ถ้าเป็นข้อมูลการลา ให้ใส่ people ครบทุกคน dates คือทุกวันที่ลาจริง (ปี ค.ศ.) statedDays คือจำนวนวันที่เขียนในไฟล์ ถ้าไม่ใช่ข้อมูลการลา ให้ people เป็น [] แล้วใส่ kpis ไม่เกิน 3 และ bars ไม่เกิน 8 actions ไม่เกิน 3 ข้อ ข้อละสั้นๆ ห้ามแต่งข้อมูล\n\n' + val);
+        out.innerHTML = renderInfographic(JSON.parse(res.slice(res.indexOf('{'), res.lastIndexOf('}') + 1)));
+        showToast('เสร็จเรียบร้อย', 'bg-emerald-600');
+      } catch (err) {
+        out.textContent = err instanceof SyntaxError ? 'อ่านคำตอบจาก AI ไม่สำเร็จ กรุณากดอีกครั้ง' : err.message;
+        showToast('เกิดข้อผิดพลาด', 'bg-rose-600');
+      }
+    }
+
     function renderMarkdownLite(md) {
       const lines = String(md || '').split('\n');
       let htmlOut = '';
@@ -689,6 +732,17 @@
       for (let i = 0; i < lines.length; i++) {
         let line = lines[i].trim();
         if (!line) { if (inList) { htmlOut += '</ul>'; inList = false; } continue; }
+        if (line.startsWith('|')) {
+          if (inList) { htmlOut += '</ul>'; inList = false; }
+          const rows = [];
+          while (i < lines.length && lines[i].trim().startsWith('|')) rows.push(lines[i++].trim());
+          i--;
+          htmlOut += '<div style="overflow-x:auto"><table class="md-table">' + rows.filter(r => !/^[|\s:-]+$/.test(r)).map((r, n) => {
+            const tag = n ? 'td' : 'th';
+            return '<tr>' + r.replace(/^\||\|$/g, '').split('|').map(c => '<' + tag + '>' + escapeHtml(c.trim()).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>') + '</' + tag + '>').join('') + '</tr>';
+          }).join('') + '</table></div>';
+          continue;
+        }
         if (line === '---') { if (inList) { htmlOut += '</ul>'; inList = false; } htmlOut += '<hr>'; continue; }
         const safe = escapeHtml(line).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>');
         if (/^#{1,3}\s+/.test(line)) {
