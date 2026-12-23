@@ -41,6 +41,8 @@
       #toast { left: 1rem; right: 1rem; top: calc(4.5rem + env(safe-area-inset-top)); }
       #apiModal > div { max-height: 90dvh; padding: 1rem; }
     }
+    #sidebar { overflow-y: auto; }
+    #sidebar > * { flex-shrink: 0; }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 h-screen flex overflow-hidden">
@@ -308,6 +310,9 @@
           </div>
         </div>
         <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <label class="block text-sm font-medium text-slate-700">แนบไฟล์ Word หรือ Excel (.docx, .xlsx, .xls, .csv)
+            <input id="docs-files" type="file" multiple accept=".docx,.xlsx,.xls,.csv" onchange="handleDocsFiles(event)" class="mt-1 w-full px-2.5 py-2 text-xs border border-slate-300 rounded-xl bg-slate-50">
+          </label>
           <textarea id="docs-input" rows="5" placeholder="วางบันทึกการประชุม หรือหัวข้อเอกสาร HR / คปอ. ที่ต้องการให้ AI ร่าง..." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-blue-500"></textarea>
           <div class="flex gap-2">
             <button type="button" onclick="runSimpleModule('docs-input','docs-out','สรุปการประชุมและกำหนดผู้รับผิดชอบ (Action Items) พร้อมตารางชัดเจน:')" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded-xl">✨ สรุปเอกสาร / รายงาน</button>
@@ -1572,6 +1577,36 @@
         outEl.textContent = err.message;
         showToast('เกิดข้อผิดพลาด', 'bg-rose-600');
       }
+    }
+
+    async function handleDocsFiles(event) {
+      const input = event.target;
+      const box = document.getElementById('docs-input');
+      const LIMIT = 30000;
+      for (const file of Array.from(input.files)) {
+        const ext = file.name.split('.').pop().toLowerCase();
+        try {
+          let text = '';
+          if (ext === 'docx') {
+            const res = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
+            text = res.value || '';
+          } else if (['xlsx', 'xls', 'csv'].includes(ext)) {
+            // CSV is read as text so that Thai stays readable
+            const wb = ext === 'csv' ? XLSX.read(await file.text(), { type: 'string', raw: true }) : XLSX.read(await file.arrayBuffer(), { type: 'array' });
+            text = wb.SheetNames.map(n => '--- ชีต: ' + n + ' ---\n' + XLSX.utils.sheet_to_csv(wb.Sheets[n], { blankrows: false })).join('\n');
+          } else {
+            showToast('รองรับเฉพาะ .docx .xlsx .xls .csv', 'bg-amber-600');
+            continue;
+          }
+          if (!text.trim()) { showToast('ไม่พบข้อความใน ' + file.name, 'bg-amber-600'); continue; }
+          const cut = text.length > LIMIT;
+          box.value += (box.value ? '\n\n' : '') + '[ไฟล์: ' + file.name + ']\n' + text.slice(0, LIMIT);
+          showToast(cut ? 'ไฟล์ยาวเกินไป อ่านมาเฉพาะส่วนต้น: ' + file.name : 'อ่านไฟล์แล้ว: ' + file.name, cut ? 'bg-amber-600' : 'bg-emerald-600');
+        } catch (err) {
+          showToast('อ่านไฟล์ไม่ได้: ' + file.name, 'bg-rose-600');
+        }
+      }
+      input.value = '';
     }
 
     async function runSimpleModule(inputId, outId, prefix) {
