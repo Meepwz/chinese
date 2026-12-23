@@ -47,6 +47,7 @@
     .md-table th, .md-table td { border: 1px solid #cbd5e1; padding: 6px 8px; }
     .md-table th { background: #e0e7ff; }
   </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 </head>
 <body class="bg-slate-100 text-slate-800 h-screen flex overflow-hidden">
 
@@ -684,6 +685,104 @@
 
     function escapeHtml(str) {
       return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function addExportBars() {
+      ['out-jd-preview', 'docs-out', 'hrd-out', 'chain-out', 'check-out', 'out-task-ai'].forEach(id => {
+        const out = document.getElementById(id);
+        if (!out) return;
+        out.dataset.empty = out.innerText.trim() || out.textContent.trim();
+        const bar = document.createElement('div');
+        bar.className = 'flex flex-wrap gap-2 items-center my-2';
+        bar.append('ส่งออก:');
+        [['doc', 'Word'], ['xlsx', 'Excel'], ['pdf', 'PDF'], ['png', 'PNG'], ['txt', 'TXT']].forEach(([type, label]) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = label;
+          b.className = 'px-3 py-1.5 text-xs border border-slate-300 rounded-lg bg-white hover:bg-slate-100';
+          b.onclick = () => exportDocs(type, id);
+          bar.appendChild(b);
+        });
+        out.before(bar);
+      });
+    }
+
+    function addBackupButtons() {
+      const side = document.getElementById('sidebar');
+      if (!side) return;
+      const box = document.createElement('div');
+      box.className = 'px-3 pb-3 flex gap-2 text-xs';
+      const cls = 'flex-1 py-2 rounded-lg border border-slate-600 text-slate-200 text-center cursor-pointer';
+      const save = document.createElement('button');
+      save.type = 'button';
+      save.className = cls;
+      save.textContent = '💾 สำรองงาน';
+      save.onclick = () => saveBlob(new Blob([localStorage.getItem(TASKS_STORAGE_KEY) || '[]'], { type: 'application/json' }), 'HR-backup-' + new Date().toLocaleDateString('sv-SE') + '.json');
+      const load = document.createElement('label');
+      load.className = cls;
+      load.textContent = '📂 กู้คืนงาน';
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = '.json';
+      input.hidden = true;
+      input.onchange = async () => {
+        try {
+          const incoming = JSON.parse(await input.files[0].text());
+          if (!Array.isArray(incoming) || !incoming.every(t => t && t.id)) throw new Error('bad file');
+          const current = JSON.parse(localStorage.getItem(TASKS_STORAGE_KEY) || '[]');
+          const ids = new Set(current.map(t => t.id));
+          localStorage.setItem(TASKS_STORAGE_KEY, JSON.stringify(current.concat(incoming.filter(t => !ids.has(t.id)))));
+          location.reload();
+        } catch (e) {
+          showToast('กู้คืนไม่สำเร็จ ตรวจว่าเป็นไฟล์สำรองของแอปนี้', 'bg-rose-600');
+        }
+      };
+      load.appendChild(input);
+      box.append(save, load);
+      side.appendChild(box);
+    }
+
+    window.addEventListener('load', () => { addExportBars(); addBackupButtons(); });
+
+    function saveBlob(blob, name) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }
+
+    async function exportDocs(type, id) {
+      const out = document.getElementById(id);
+      const text = out.innerText.trim();
+      if (!text || text === out.dataset.empty || text.startsWith('กำลัง')) { showToast('ยังไม่มีผลลัพธ์ให้ส่งออก', 'bg-amber-600'); return; }
+      const name = 'HR-report-' + new Date().toLocaleDateString('sv-SE');
+      const page = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + name + '</title><style>body{font-family:Tahoma,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:4px 6px}</style></head><body>' + out.innerHTML + '</body></html>';
+      try {
+        if (type === 'txt') {
+          saveBlob(new Blob(['\ufeff' + text], { type: 'text/plain;charset=utf-8' }), name + '.txt');
+        } else if (type === 'doc') {
+          saveBlob(new Blob(['\ufeff' + page], { type: 'application/msword' }), name + '.doc');
+        } else if (type === 'xlsx') {
+          const wb = XLSX.utils.book_new();
+          out.querySelectorAll('table').forEach((t, i) => XLSX.utils.book_append_sheet(wb, XLSX.utils.table_to_sheet(t, { raw: true }), 'ตาราง ' + (i + 1)));
+          XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(text.split('\n').map(l => [l])), 'ข้อความทั้งหมด');
+          XLSX.writeFile(wb, name + '.xlsx');
+        } else if (type === 'pdf') {
+          const w = window.open('', '_blank');
+          if (!w) { showToast('กรุณาอนุญาตป๊อปอัปแล้วกดอีกครั้ง', 'bg-amber-600'); return; }
+          w.document.write(page);
+          w.document.close();
+          setTimeout(() => { w.focus(); w.print(); }, 500);
+        } else {
+          const canvas = await html2canvas(out, { scale: 2, backgroundColor: '#ffffff', windowWidth: Math.max(1200, window.innerWidth) });
+          canvas.toBlob(b => saveBlob(b, name + '.png'));
+        }
+      } catch (err) {
+        showToast('ส่งออกไม่สำเร็จ: ' + err.message, 'bg-rose-600');
+      }
     }
 
     function renderInfographic(d) {
@@ -1561,6 +1660,7 @@
     }
 
     async function callGeminiRaw(prompt, overrideKey) {
+      prompt = String(prompt).replace(/(?<!\d)\d[- ]?\d{4}[- ]?\d{5}[- ]?\d{2}[- ]?\d(?!\d)/g, '[ปกปิดเลขบัตร]');
       const apiKey = overrideKey || getApiKey();
       if (!apiKey) { openApiModal(); throw new Error('ยังไม่ได้ใส่ Gemini API Key'); }
       const selectedModel = (document.getElementById('apiModelSelect') && document.getElementById('apiModelSelect').value) || localStorage.getItem('hr_ai_gemini_model') || 'gemini-2.5-flash';
@@ -1619,8 +1719,10 @@
       const skillHeader = [
         'คุณคือผู้เชี่ยวชาญกฎหมายแรงงานไทยและงาน HR/คปอ. ประจำโรงพิมพ์ (บริษัท พงษ์วรินการพิมพ์ จำกัด ซอยแบริ่ง 15 สมุทรปราการ)',
         'ขอบเขตกฎหมายที่ต้องใช้ตรวจ: ' + (selectedTopics.length ? selectedTopics.join(' | ') : 'กฎหมายแรงงานไทยทั่วไป'),
-        'โหมดการทำงาน: ' + mode,
-        'ให้แบ่งคำตอบเป็น: 1) ระดับความเสี่ยง (สูง/กลาง/ต่ำ) 2) จุดที่ขัดหรือเสี่ยงต่อกฎหมาย/หลักฐานอ้างอิง 3) ข้อเสนอแนะที่ปรับใช้ได้จริง 4) ข้อควรระวังเพิ่มเติม'
+        'ตอบสั้น ภาษาง่าย ถ้าไม่แน่ใจเลขมาตราหรืออัตรา ให้บอกว่าต้องตรวจสอบ ห้ามแต่ง',
+        mode === 'rewrite' ? 'งาน: เขียนร่างใหม่ให้ถูกกฎหมายและพร้อมใช้ แล้วสรุปสิ่งที่แก้ไม่เกิน 3 ข้อ'
+          : mode === 'checklist' ? 'งาน: ทำตารางเช็กลิสต์ก่อนลงนามหรือประกาศใช้ คอลัมน์ รายการ, ผล (ผ่าน/ไม่ผ่าน/ต้องตรวจ), สิ่งที่ต้องทำ'
+          : 'งาน: ทำตารางความเสี่ยง คอลัมน์ ประเด็น, ระดับ (สูง/กลาง/ต่ำ), หลักเกณฑ์ที่เกี่ยวข้อง, ทางแก้'
       ].join('\n');
       outEl.textContent = 'กำลังตรวจทานด้วย Skill กฎหมายแรงงาน...';
       try {
