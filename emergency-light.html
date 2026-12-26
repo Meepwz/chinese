@@ -48,6 +48,7 @@ body.one main{padding-bottom:32px}
 .checks{margin-top:6px}.checks>div{display:flex;gap:8px;padding:5px 0;border-top:1px solid var(--line);line-height:1.45}.checks b{flex:none}.checks .y b{color:#00875a}.checks .n{color:#c9372c;font-weight:600}
 .kv span{flex:none;white-space:nowrap}
 @media screen and (max-width:800px){body{font-size:16px}main{padding-left:10px;padding-right:10px}.card{padding:12px}.point h2{font-size:1.3rem}.point .pos{font-size:1rem}.kv{padding:4px 0}.done{padding:12px}.done b{font-size:1.3rem}.more{padding:10px 12px}}
+.card.point>small,.card.point h2,.card.point .pos{display:block;text-align:center}
 @media print{*{print-color-adjust:exact;-webkit-print-color-adjust:exact}details::details-content{content-visibility:visible;display:block}:root{--ink:#000;--card:#fff;--line:#999}h1,nav,.np{display:none!important}body{background:#fff}.labels{grid-template-columns:repeat(3,1fr)}}
 </style></head><body><main>
 <h1 id="title">ตรวจไฟฉุกเฉิน</h1>
@@ -63,10 +64,9 @@ body.one main{padding-bottom:32px}
 // ▼▼▼ วาง URL ของ Apps Script (ลงท้าย /exec) ไว้ระหว่างเครื่องหมาย ' ' ▼▼▼
 const API='https://script.google.com/macros/s/AKfycbwEk7NK6WKco8EJ2GdQe0SJrnLyfWCsPidG5tUBsYp3gf8Y-IVuceBn1wG0aF-bRCw9/exec';
 const BASE=location.href.split(/[?#]/)[0];
-// คนที่ไม่ได้เข้าสู่ระบบแล้วสแกนป้าย QR → ไปหน้าดูอย่างเดียวของจุดนั้น
+// สแกนป้าย QR → ไปหน้าดูอย่างเดียวของจุดนั้นก่อนเสมอ (หน้าบันทึกผลเข้าผ่านลิงก์เจ้าหน้าที่)
 (()=>{const id=decodeURIComponent(location.hash.slice(1)).toUpperCase();
- let key='';try{key=localStorage.getItem('key')||''}catch(e){}
- if(!window.claude&&API&&!key&&!/[?&]staff\b/.test(location.search)&&/^[A-Z0-9-]{1,30}$/.test(id)&&!['LIST','LABELS','SUMMARY','SETUP'].includes(id))location.replace(new URL('summary.html#'+id,BASE))})();
+ if(!window.claude&&API&&!/[?&]staff\b/.test(location.search)&&/^[A-Z0-9-]{1,30}$/.test(id)&&!['LIST','LABELS','SUMMARY','SETUP'].includes(id))location.replace(new URL('summary.html#'+id,BASE))})();
 const DEF={title:'ตรวจไฟฉุกเฉิน',color:'',days:30,photos:3,label:'สแกนเพื่อตรวจ',qr:128,people:[],items:['ไฟแสดงสถานะ/ไฟชาร์จติดปกติ','กดปุ่ม Test แล้วหลอดติด','หลอดสว่างครบทุกดวง','แบตเตอรี่ไม่บวม ไม่มีคราบรั่ว','ติดตั้งแน่น ไม่มีสิ่งบัง และเสียบปลั๊กอยู่']};
 // ข้อความบนหน้าจอที่แก้ได้ในแท็บ “ตั้งค่า”
 const TEXT={list:'จุดติดตั้ง',labels:'ป้าย QR',summary:'สรุป',setup:'ตั้งค่า',bad:'ชำรุด',wait:'รอตรวจ',ok:'ปกติ',hint:'แตะช่องสีเพื่อดูเฉพาะกลุ่ม',search:'ค้นหารหัส แผนก หรือชั้น',total:'ทั้งหมด',unit:'ดวง'};
