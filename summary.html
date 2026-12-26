@@ -106,10 +106,12 @@ function show({point,days,title},staff){
   const years=[];for(let y=Math.floor(first/12);y<=Math.floor(now/12);y++){const b=el('button',{textContent:y+543,onclick:()=>{year=y;sel=Math.min(y*12+11,now);paint()}});b.setAttribute('aria-pressed',y===year);years.push(b)}
   months.replaceChildren(el('h2',{},...bi(`ประวัติการตรวจปี ${year+543}: ตรวจแล้ว ${done} จาก ${due} เดือน`,`Inspection history ${year}`)),years.length>1?el('div',{className:'years np'},...years):'',
    el('div',{className:'grid'},...cells),el('small',{},'✓ ปกติ · ✗ ชำรุด · “ไม่ตรวจ” ไม่มีบันทึก · แตะเดือนเพื่อดูรายละเอียด'));
-  detail.replaceChildren(el('h2',{},mon(sel)),...monthView(of(sel)))
+  detail.replaceChildren(el('h2',{},mon(sel)),...monthView(of(sel)));
+  const l=of(sel);detail.hidden=l.length>0&&l.every(r=>r.by===IMP)
  }
  paint();
- const bad=defects(h);
+ const bad=defects(h.filter(r=>r.by!==IMP));
+ const oldOnly=!bad.length&&h.some(r=>r.by===IMP&&!r.ok);
  const dept=i<0?t:t.slice(0,i),pos=i<0?'':t.slice(i+2);
  const date=d=>d.f.by===IMP?mon(ym(d.f.at)):day(d.f.at);
  const defectRows=bad.map(d=>{const f=d.found,x={f};return el('div',{className:'row'},el('div',{},
@@ -120,7 +122,7 @@ function show({point,days,title},staff){
   el('div',{className:'card'},el('small',{},'จุดติดตั้ง · Location'),el('div',{className:'place'},dept),el('div',{},pos),
    info('ตึก / ชั้น','Building / Floor',floor||'-'),info('รหัสอุปกรณ์','Equipment ID',point.id),info('รอบการตรวจ','Interval',`ทุก ${days} วัน`)),
   months,detail,
-  el('div',{className:'card'},el('h2',{},'รายการชำรุดและการแก้ไข'),...(defectRows.length?defectRows:[el('div',{},'ไม่พบรายการชำรุดในประวัติ')])),
+  oldOnly?'':el('div',{className:'card'},el('h2',{},'รายการชำรุดและการแก้ไข'),...(defectRows.length?defectRows:[el('div',{},'ไม่พบรายการชำรุดในประวัติ')])),
   el('button',{className:'act np',textContent:'พิมพ์ / บันทึก PDF',onclick:()=>print()}),
   el('div',{className:'foot'},el('small',{},'ข้อมูล ณ '+when(Date.now())+' น.')),
   staff)
