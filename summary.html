@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>สรุปผลตรวจไฟฉุกเฉิน</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;print-color-adjust:exact;-webkit-print-color-adjust:exact}body{margin:0;background:#eef1ef;color:#14231c;font:17px/1.6 'IBM Plex Sans Thai',sans-serif}
+main{max-width:640px;margin:auto;padding:16px}h1{font-size:1.4rem;margin:0;border-bottom:6px solid #00754a}h2{font-size:1.15rem;margin:18px 0 8px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}button{font:inherit;color:#fff;border:3px solid transparent;border-radius:10px;padding:8px}button b{display:block;font-size:2.2rem;line-height:1.2}button[aria-pressed=true]{border-color:#14231c}
+.ok{background:#00875a}.bad{background:#c9372c}.wait{background:#6b7280}
+.item{display:flex;justify-content:space-between;gap:10px;background:#fff;padding:10px 12px;margin-bottom:6px;border-radius:8px}.item small{display:block;color:#5b6b63}
+.pill{align-self:start;color:#fff;border-radius:999px;padding:1px 12px;white-space:nowrap}
+@media print{body{background:#fff}.item{border:1px solid #999;break-inside:avoid}}
+</style></head><body><main><h1 id="title">สรุปผลตรวจไฟฉุกเฉิน</h1><p id="msg">กำลังโหลดข้อมูล…</p><div id="view"></div></main>
+<script>
+const API='https://script.google.com/macros/s/AKfycbwEk7NK6WKco8EJ2GdQe0SJrnLyfWCsPidG5tUBsYp3gf8Y-IVuceBn1wG0aF-bRCw9/exec';
+const el=(tag,props,...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+const msg=document.querySelector('#msg'),view=document.querySelector('#view');
+const day=t=>new Date(t).toLocaleDateString('th-TH',{dateStyle:'medium'});
+const NAME={bad:'ชำรุด',wait:'รอตรวจ',ok:'ปกติ'};
+let filter='';
+function draw(d){
+ document.querySelector('#title').textContent=d.title+' · สรุปผล';
+ const kind=l=>l.ok===false?'bad':!l.at||Date.now()-l.at>d.days*864e5?'wait':'ok';
+ const lights=d.lights.sort((a,b)=>a.id.localeCompare(b.id)),latest=Math.max(0,...lights.map(l=>l.at));
+ msg.textContent=`ทั้งหมด ${lights.length} ดวง · ตรวจล่าสุด ${latest?day(latest):'-'}`;
+ const tiles=el('div',{className:'tiles'},...Object.keys(NAME).map(k=>{const b=el('button',{className:k},el('b',{},String(lights.filter(l=>kind(l)===k).length)),NAME[k]);
+  b.setAttribute('aria-pressed',filter===k);b.onclick=()=>{filter=filter===k?'':k;draw(d)};return b}));
+ const floors={};
+ for(const l of lights){if(filter&&kind(l)!==filter)continue;const f=(l.name.match(/^ตึก\S+ ชั้น ?\d+/)||['อื่น ๆ'])[0];(floors[f]||(floors[f]=[])).push(l)}
+ view.replaceChildren(tiles);
+ for(const[f,rows]of Object.entries(floors)){
+  view.append(el('h2',{},`${f.replace(/ชั้น ?/,'ชั้น ')} (${rows.length} ดวง)`));
+  for(const l of rows){const k=kind(l);view.append(el('div',{className:'item'},el('div',{},l.name.replace(f,'').trim(),el('small',{},`${l.id} · ${l.at?'ตรวจ '+day(l.at):'ยังไม่เคยตรวจ'}`),l.by?el('small',{},'ผู้ตรวจ: '+l.by):'',l.note?el('small',{},'หมายเหตุ: '+l.note):''),el('span',{className:'pill '+k},NAME[k])))}
+ }
+}
+(async()=>{try{
+ const r=await fetch(API,{method:'POST',body:JSON.stringify({op:'public',view:location.hash.slice(1)})}),d=await r.json();
+ if(!d.ok)return msg.textContent='ลิงก์นี้ใช้ไม่ได้ กรุณาขอ QR ใหม่จากผู้ดูแล';
+ draw(d)}catch(e){msg.textContent='โหลดข้อมูลไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วรีเฟรชอีกครั้ง'}})();
+addEventListener('hashchange',()=>location.reload());
+</script></body></html>
