@@ -43,7 +43,7 @@ body.one main{padding-bottom:32px}
 .fld{display:block;font-size:.95rem;font-weight:600}.fld input{font-weight:400}
 .point h2{line-height:1.35;margin:0}.point .pos{font-size:1.15rem;margin-bottom:8px}.point .pill{display:inline-block;margin-top:8px}
 .kv{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line)}.kv span{color:var(--mute)}.kv b{text-align:right}
-.tag small{display:block;color:#000}.tag .tn{font-size:1.15rem;font-weight:600;line-height:1.35}.tag .tid{display:block}
+.tag small{display:block;color:#000}.tag .th{background:var(--brand,#00754a);color:#fff;font-weight:600;font-size:.8rem;margin:-10px -10px 8px;padding:4px}.tag .tn{font-size:1.15rem;font-weight:600;line-height:1.35}.tag .tid{display:block}
 .del.edit{color:var(--exit);border-color:var(--exit);margin-right:6px}.editbox{padding:8px 14px 14px;border-top:1px solid var(--line)}
 .checks{margin-top:6px}.checks>div{display:flex;gap:8px;padding:5px 0;border-top:1px solid var(--line);line-height:1.45}.checks b{flex:none}.checks .y b{color:#00875a}.checks .n{color:#c9372c;font-weight:600}
 .kv span{flex:none;white-space:nowrap}
@@ -67,7 +67,7 @@ const BASE=location.href.split(/[?#]/)[0];
 // สแกนป้าย QR → ไปหน้าดูอย่างเดียวของจุดนั้นก่อนเสมอ (หน้าบันทึกผลเข้าผ่านลิงก์เจ้าหน้าที่)
 (()=>{const id=decodeURIComponent(location.hash.slice(1)).toUpperCase();
  if(!window.claude&&API&&!/[?&]staff\b/.test(location.search)&&/^[A-Z0-9-]{1,30}$/.test(id)&&!['LIST','LABELS','SUMMARY','SETUP'].includes(id))location.replace(new URL('summary.html#'+id,BASE))})();
-const DEF={title:'ตรวจไฟฉุกเฉิน',color:'',days:30,photos:3,label:'สแกนเพื่อตรวจ',qr:128,people:[],items:['ไฟแสดงสถานะ/ไฟชาร์จติดปกติ','กดปุ่ม Test แล้วหลอดติด','หลอดสว่างครบทุกดวง','แบตเตอรี่ไม่บวม ไม่มีคราบรั่ว','ติดตั้งแน่น ไม่มีสิ่งบัง และเสียบปลั๊กอยู่']};
+const DEF={title:'ตรวจไฟฉุกเฉิน',color:'',days:30,photos:3,label:'สแกนเพื่อดูผลการตรวจ',qr:128,people:[],items:['ไฟแสดงสถานะ/ไฟชาร์จติดปกติ','กดปุ่ม Test แล้วหลอดติด','หลอดสว่างครบทุกดวง','แบตเตอรี่ไม่บวม ไม่มีคราบรั่ว','ติดตั้งแน่น ไม่มีสิ่งบัง และเสียบปลั๊กอยู่']};
 // ข้อความบนหน้าจอที่แก้ได้ในแท็บ “ตั้งค่า”
 const TEXT={list:'จุดติดตั้ง',labels:'ป้าย QR',summary:'สรุป',setup:'ตั้งค่า',bad:'ชำรุด',wait:'รอตรวจ',ok:'ปกติ',hint:'แตะช่องสีเพื่อดูเฉพาะกลุ่ม',search:'ค้นหารหัส แผนก หรือชั้น',total:'ทั้งหมด',unit:'ดวง'};
 const TEXT_NAME={list:'เมนูที่ 1',labels:'เมนูที่ 2',summary:'เมนูที่ 3',setup:'เมนูที่ 4',bad:'ช่องสีแดง',wait:'ช่องสีเทา',ok:'ช่องสีเขียว',hint:'คำแนะนำใต้ช่องสี',search:'ข้อความในช่องค้นหา',total:'คำนำหน้ายอดรวม',unit:'หน่วยนับ'};
@@ -156,7 +156,7 @@ function render(){
   for(const[id,l]of all){const q=el('div',{className:'q'});
    new QRCode(q,{text:BASE+'#'+id,width:+cfg.qr,height:+cfg.qr});
    const p=parts(l.name);
-   g.append(el('div',{className:'tag'},el('div',{className:'tn'},p.dept),el('div',{},p.pos),el('small',{},p.floor),q,el('b',{className:'tid'},id),el('div',{},cfg.label)))}
+   g.append(el('div',{className:'tag'},el('div',{className:'th'},'ไฟฉุกเฉิน · EMERGENCY LIGHT'),el('div',{className:'tn'},p.dept),el('div',{},p.pos),el('small',{},p.floor),q,el('b',{className:'tid'},id),el('div',{},cfg.label),el('small',{},'Scan for inspection record')))}
   const dl=el('button',{className:'go np',textContent:'ดาวน์โหลดป้าย PDF'});
   dl.onclick=async()=>{dl.disabled=true;$('#msg').textContent='กำลังสร้างไฟล์ PDF…';
    try{await downloads.save(await labelPdf(all));$('#msg').textContent='บันทึกไฟล์แล้ว เปิดไฟล์แล้วสั่งพิมพ์ขนาด A4'}catch(e){$('#msg').textContent='ยังไม่ได้บันทึกไฟล์ กดดาวน์โหลดอีกครั้ง'}dl.disabled=false};
@@ -215,17 +215,19 @@ async function labelPdf(all){
  const c=el('canvas',{width:620,height:680}),x=c.getContext('2d'),seg=new Intl.Segmenter('th',{granularity:'word'});
  for(let i=0;i<all.length;i++){const[id,l]=all[i],n=i%12;if(i&&!n)pdf.addPage();
   x.fillStyle='#fff';x.fillRect(0,0,620,680);x.strokeStyle=x.fillStyle='#000';x.lineWidth=5;x.strokeRect(3,3,614,674);x.textAlign='center';
+  x.fillStyle=/^#[0-9a-f]{6}$/i.test(cfg.color)?cfg.color:'#00754a';x.fillRect(6,6,608,66);
+  x.fillStyle='#fff';x.font="600 30px 'IBM Plex Sans Thai',sans-serif";x.fillText('ไฟฉุกเฉิน · EMERGENCY LIGHT',310,50,590);x.fillStyle='#000';
   const text=(t,y,size,w)=>{x.font=`${w} ${size}px 'IBM Plex Sans Thai',sans-serif`;x.fillText(t,310,y,590)};
   const p=parts(l.name);
   const wrap=(str,size,w,max)=>{x.font=`${w} ${size}px 'IBM Plex Sans Thai',sans-serif`;const out=[''];
    for(const{segment}of seg.segment(str)){const t=out[out.length-1];if(t&&x.measureText(t+segment).width>570)out.push(segment);else out[out.length-1]=t+segment}
    if(out.length>max){out.length=max;out[max-1]+='…'}return out.map(t=>t.trim()).filter(Boolean)};
-  let y=58;
+  let y=124;
   for(const[str,size,w,max,h]of[[p.dept,46,600,2,54],[p.pos,30,400,2,38],[p.floor,28,400,1,36]])
    for(const t of wrap(str,size,w,max)){text(t,y,size,w);y+=h}
-  const top=y-22,side=Math.min(370,590-top);
+  const top=y-22,side=Math.min(370,572-top);
   const q=el('div');new QRCode(q,{text:BASE+'#'+id,width:370,height:370});x.drawImage(q.querySelector('canvas'),310-side/2,top,side,side);
-  text(id,630,38,600);text(cfg.label,662,24,400);
+  text(id,610,36,600);text(cfg.label,640,24,400);text('Scan for inspection record',665,20,400);
   pdf.addImage(c.toDataURL('image/png'),'PNG',8+(n%3)*65,8+Math.floor(n/3)*71,62,68,undefined,'FAST')}
  return{filename:'ป้าย-QR-ไฟฉุกเฉิน.pdf',data:pdf.output('blob')}
 }
@@ -338,6 +340,8 @@ function list(all,h){
  view.append(el('details',{className:'more'},el('summary',{},'＋ เพิ่มจุดติดตั้ง'),el('label',{className:'fld'},'รหัส QR',code),form),el('details',{className:'more'},el('summary',{},'นำเข้าจากไฟล์ Excel หรือไฟล์สำรอง'),file),el('button',{textContent:'ดาวน์โหลดไฟล์สำรองข้อมูล',onclick:()=>downloads.save({filename:'lights-backup.json',data:new Blob([JSON.stringify(lights)],{type:'application/json'})})}))
 }
 let again='';
+// จุดที่เข้ามาจากหน้าสแกน QR
+const scanned=/[?&]scan=1\b/.test(location.search)?decodeURIComponent(location.hash.slice(1)).toUpperCase():'';
 function detail(id,l){
  const[st]=status(l),kind=st==='ปกติ'?'ok':st==='ชำรุด'?'bad':'wait',hist=l.history||[],last=hist[0];
  const p=parts(l.name),info=(k,v)=>el('div',{className:'kv'},el('span',{},k),el('b',{},v));
@@ -380,11 +384,19 @@ function detail(id,l){
    const photos=[];
    try{for(const f of assets?[...pics.files].slice(0,cfg.photos):[])photos.push((await assets.upload(await shrink(f))).id)}
    catch(e){btn.disabled=false;paint();$('#msg').textContent='อัปโหลดรูปไม่สำเร็จ เอารูปออกแล้วลองใหม่';return alertTop()}
-   const rec={at:Date.now(),by:by.value.trim(),ok:!fail.length,items:cfg.items.slice(),fail,note:note.value.trim(),photos};
+   const rec={at:Date.now(),by:by.value.trim(),ok:!fail.length,items:cfg.items.slice(),fail,note:note.value.trim(),photos,...(id===scanned?{via:'qr'}:{})};
    if(await save(id,{name:l.name,history:[rec,...hist].slice(0,36)})){again='';render();scrollTo(0,0)}else{btn.disabled=false;paint();alertTop()}};
  }
- const rows=hist.map((r,n)=>el('div',{className:'hist '+(r.ok?'ok':'bad')},el('b',{},r.ok?'ปกติ':'ชำรุด'),el('small',{},`${when(r.at)} · ${r.by}`),r.note?el('div',{},r.note):'',done&&!n?'':checks(r),
-  ...(r.photos||[]).filter(x=>x.startsWith('data:image/jpeg;base64,')||x.startsWith('https://drive.google.com/')).map(src=>el('img',{src,alt:'รูปการตรวจ',loading:'lazy'}))));
+ // ลบเฉพาะรูป ผลตรวจยังอยู่ครบ (กด 2 ครั้งเพื่อยืนยัน)
+ const photo=(n,src)=>{const b=el('button',{className:'del',textContent:'ลบรูปนี้'});
+  b.onclick=async()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='กดอีกครั้งเพื่อลบรูปถาวร';return}
+   b.disabled=true;
+   const history=hist.map((r,i)=>i===n?{...r,photos:r.photos.filter(x=>x!==src)}:r);
+   if(await save(id,{...l,history})){render();$('#msg').textContent='ลบรูปแล้ว'}else b.disabled=false;
+   alertTop()};
+  return el('figure',{},el('img',{src,alt:'รูปการตรวจ',loading:'lazy'}),b)};
+ const rows=hist.map((r,n)=>el('div',{className:'hist '+(r.ok?'ok':'bad')},el('b',{},r.ok?'ปกติ':'ชำรุด'),el('small',{},`${when(r.at)} · ${r.by}${r.via==='qr'?' · สแกนที่จุด':''}`),r.note?el('div',{},r.note):'',done&&!n?'':checks(r),
+  ...(r.photos||[]).filter(x=>x.startsWith('data:image/jpeg;base64,')||x.startsWith('https://drive.google.com/')).map(src=>photo(n,src))));
  if(rows.length)view.append(el('h2',{},'ตรวจล่าสุด'),rows[0]);
  if(rows.length>1)view.append(el('details',{className:'more'},el('summary',{},`ประวัติก่อนหน้า (${rows.length-1})`),...rows.slice(1)));
  const del=el('button',{textContent:'ลบจุดนี้'});

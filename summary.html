@@ -1,34 +1,37 @@
 <!doctype html>
 <html lang="th"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>สรุปผลตรวจไฟฉุกเฉิน</title>
+<title>บันทึกการตรวจไฟฉุกเฉิน</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#eef1ef;--card:#fff;--ink:#14231c;--mute:#5b6b63;--line:#cbd5cf}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1a15;--card:#18261f;--ink:#e8f0ec;--mute:#9db0a6;--line:#31453b}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 'IBM Plex Sans Thai',sans-serif}
-main{max-width:640px;margin:auto;padding:16px}h1{font-size:1.5rem;line-height:1.35;margin:0}h2{font-size:1.1rem}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
-.mute,small{color:var(--mute)}
-.state{color:#fff;border-radius:12px;padding:18px;text-align:center;font-size:1.6rem;font-weight:600;margin-bottom:12px}
-.ok{background:#00875a}.bad{background:#c9372c}.wait{background:#6b7280}
-.kv,.hist{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}.kv b{text-align:right}
-.hist b.ok,.hist b.bad{background:none;flex:none}.hist b.ok{color:#00875a}.hist b.bad{color:#c9372c}
-button,a.staff{font:inherit;display:block;width:100%;min-height:48px;margin-top:16px;text-align:center;color:var(--mute);background:none;border:0;text-decoration:underline}
-.checks{margin-top:6px}.checks>div{display:flex;gap:8px;padding:5px 0;border-top:1px solid var(--line);line-height:1.45}.checks b{flex:none}.checks .y b{color:#00875a}.checks .n{color:#c9372c;font-weight:600}
-.kv span{flex:none;white-space:nowrap}
-@media screen and (max-width:800px){body{font-size:16px}main{padding-left:10px;padding-right:10px}.card{padding:12px}.point h2{font-size:1.3rem}.point .pos{font-size:1rem}.kv{padding:4px 0}.done{padding:12px}.done b{font-size:1.3rem}.more{padding:10px 12px}}
-:root{--ok:#00875a;--no:#c9372c;--na:#6b7280}
-body{font-size:clamp(15px,4.2vw,18px);line-height:1.5}main{padding:10px}
-.card{padding:12px;margin-bottom:10px}.head{text-align:center}h1{font-size:1.45em}h2{font-size:1.05em;margin:0 0 8px}
-.state{padding:10px;font-size:1.25em;margin-bottom:10px}
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.grid button{margin:0;min-height:52px;width:auto;padding:2px;border:3px solid transparent;border-radius:8px;text-decoration:none;color:#fff;font-size:.85em;line-height:1.35}
-.grid button b{display:block}.grid .ok{background:var(--ok)}.grid .bad{background:var(--no)}.grid .miss{background:var(--na)}
-.grid .none{color:var(--mute);border:1px dashed var(--line)}.grid button[aria-pressed=true]{border:3px solid var(--ink)}
-.years{display:flex;gap:6px;justify-content:center}.years button{width:auto;margin:0 0 8px;min-height:40px}.years button[aria-pressed=true]{color:var(--ink);font-weight:600}
-.row{border-top:1px solid var(--line);padding:6px 0}.checks>div{display:flex;gap:8px;padding:5px 0;border-top:1px solid var(--line)}.checks .y b{color:var(--ok)}.checks .n{color:var(--no);font-weight:600}
-.red{color:var(--no);font-weight:600}img{max-width:100%;border-radius:8px;margin-top:8px}
+:root{--bg:#eef1ef;--card:#fff;--ink:#14231c;--mute:#52625a;--line:#d5ddd8;--brand:#0b3d2e;--ok:#007a50;--no:#b92d22;--due:#8a5700;--na:#5f6b73}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1a15;--card:#18261f;--ink:#e8f0ec;--mute:#a3b5ab;--line:#31453b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans Thai',sans-serif}
+main{max-width:640px;margin:auto;padding:10px}
+h1,h2{margin:0;line-height:1.35}h1{font-size:1.25rem}h2{font-size:1.05rem;margin-bottom:8px}
+.en{display:block;font-size:.8rem;font-weight:400;opacity:.8}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
+small{color:var(--mute);font-size:.85rem}
+.head{background:var(--brand);color:#fff;border-radius:12px;padding:14px;margin-bottom:10px}.head small{color:#fff;display:block}
+.state{color:#fff;border-radius:12px 12px 0 0;padding:14px;text-align:center}.state b{display:block;font-size:1.7rem;line-height:1.35}
+.state.ok{background:var(--ok)}.state.bad{background:var(--no)}.state.wait{background:var(--due)}
+.state+.card{border-radius:0 0 12px 12px;padding-top:4px;padding-bottom:4px}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}.kv:first-of-type{border:0}
+.kv span{color:var(--mute);flex:none}.kv b{text-align:right;min-width:0;overflow-wrap:anywhere}
+.place{font-size:1.25rem;font-weight:600;line-height:1.4}.card .kv:first-of-type{margin-top:8px;border-top:1px solid var(--line)}.state+.card .kv:first-of-type{margin:0;border:0}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
+button{font:inherit;cursor:pointer}
+.grid button{min-height:52px;padding:2px;border:3px solid transparent;border-radius:8px;color:#fff;background:var(--na);line-height:1.35}
+.grid button b{display:block}.grid .ok{background:var(--ok)}.grid .bad{background:var(--no)}
+.grid .none{background:none;color:var(--mute);border:1px dashed var(--line)}.grid button[aria-pressed=true]{border:3px solid var(--ink)}
+.years{display:flex;gap:6px;justify-content:center;margin-bottom:8px}.years button,.act{min-height:44px;padding:6px 16px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}.years button[aria-pressed=true]{border:2px solid var(--ink);font-weight:600}
+.row{display:flex;gap:8px;border-top:1px solid var(--line);padding:7px 0;margin-top:2px}.row>b{flex:none;color:var(--ok)}.row.n,.row.n>b{color:var(--no);font-weight:600}
+details{border-top:1px solid var(--line);padding:8px 0}summary{cursor:pointer;min-height:32px}
+.red{color:var(--no);font-weight:600}.green{color:var(--ok);font-weight:600}
+img{display:block;max-width:100%;border-radius:8px;margin-top:8px}
+.act{display:block;width:100%;min-height:52px;margin-bottom:10px;font-weight:600}
+.foot{text-align:center;padding:6px 0}a.staff{display:block;text-align:center;padding:12px;color:var(--mute);font-size:.85rem}
+@media print{@page{size:A4;margin:10mm}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}:root{--bg:#fff;--card:#fff;--ink:#000;--mute:#444;--line:#bbb}body{font-size:12px}main{max-width:none;padding:0}.np,a.staff{display:none!important}.card,.head,.state{break-inside:avoid}.grid{grid-template-columns:repeat(6,1fr)}.grid button{min-height:40px}details::details-content{content-visibility:visible;display:block}img{max-height:60mm}.en{display:inline;margin-left:6px}.kv,.row{padding:3px 0}.card,.head,.state{padding-top:8px;padding-bottom:8px;margin-bottom:6px}.state{margin-bottom:0}.state+.card{margin-bottom:6px}}
 </style></head><body><main id="view" aria-live="polite"></main>
 <script>
 const API='https://script.google.com/macros/s/AKfycbwEk7NK6WKco8EJ2GdQe0SJrnLyfWCsPidG5tUBsYp3gf8Y-IVuceBn1wG0aF-bRCw9/exec';
@@ -40,8 +43,8 @@ const say=(text,...more)=>view.replaceChildren(el('div',{className:'card'},text)
 let seq=0;
 async function load(){
  const n=++seq,id=decodeURIComponent(location.hash.slice(1)).toUpperCase();
- if(!/^[A-Z0-9-]{1,30}$/.test(id))return say('กรุณาสแกนป้าย QR ที่จุดติดตั้ง');
- const staff=el('a',{className:'staff',href:APP+'?staff=1#'+id},'เจ้าหน้าที่ตรวจ: บันทึกผลตรวจ');
+ if(!/^[A-Z0-9-]{1,30}$/.test(id))return say('กรุณาสแกนป้าย QR ที่จุดติดตั้ง · Please scan the QR label');
+ const staff=el('a',{className:'staff',href:APP+'?staff=1&scan=1#'+id},'เจ้าหน้าที่ตรวจ: บันทึกผลตรวจ');
  say('กำลังโหลดข้อมูล…');
  try{
   const j=await(await fetch(API,{method:'POST',body:JSON.stringify({op:'view',id})})).json();
@@ -51,36 +54,32 @@ async function load(){
   show(j,staff)
  }catch(e){if(n===seq)say('โหลดข้อมูลไม่สำเร็จ',el('button',{textContent:'ลองใหม่',onclick:load}),staff)}
 }
-// หัวข้อที่ผู้ตรวจตรวจในครั้งนั้น
-function checks(r){
- const box=el('div',{className:'checks'}),line=(ok,t)=>el('div',{className:ok?'y':'n'},el('b',{},ok?'✓':'✗'),el('span',{},t));
- const fail=r.fail||[];
- if(r.items&&r.items.length){box.append(el('small',{},`หัวข้อที่ตรวจ: ผ่าน ${r.items.length-fail.length} จาก ${r.items.length} ข้อ`),...r.items.map(t=>line(!fail.includes(t),t)))}
- else{box.append(el('small',{},r.by==='นำเข้าจากรายงาน'?'นำเข้าจากรายงาน ไม่มีผลรายหัวข้อ':'บันทึกก่อนอัปเดต ไม่ได้เก็บรายหัวข้อ'),...(r.by==='นำเข้าจากรายงาน'?[]:fail.map(t=>line(false,t))))}
- return box}
 const TH=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 const IMP='นำเข้าจากรายงาน';
 const ym=t=>{const d=new Date(t);return d.getFullYear()*12+d.getMonth()};
 const mon=m=>`${TH[m%12]} ${Math.floor(m/12)+543}`;
 // รายการนำเข้ามีแค่เดือน ไม่มีวันเวลาจริง
 const stamp=r=>r.by===IMP?mon(ym(r.at)):when(r.at);
+const day=t=>new Date(t).toLocaleDateString('th-TH',{dateStyle:'medium'});
+const bi=(th,en)=>[th,el('span',{className:'en'},en)];
+const line=(ok,t)=>el('div',{className:ok?'row':'row n'},el('b',{},ok?'✓':'✗'),el('span',{},t));
+const info=(th,en,v)=>el('div',{className:'kv'},el('span',{},...bi(th,en)),el('b',{},v));
 function record(r){
- const row=(...k)=>el('div',{className:'row'},...k);
- if(r.by===IMP)return el('div',{},el('small',{},'จากรายงานเดิม · ไม่มีชื่อผู้ตรวจและผลรายหัวข้อ'),
-  row(el('span',{className:r.ok?'':'red'},r.ok?'✓ ปกติ':'✗ ชำรุด')),r.note?row('หมายเหตุ: '+r.note):'');
- const d=new Date(r.at),fail=r.fail||[],items=r.items||[];
+ const note=r.note?el('div',{className:'row'},'หมายเหตุ: '+r.note):'';
+ if(r.by===IMP)return el('div',{},el('small',{},'ข้อมูลจากรายงานเดิม · ไม่มีชื่อผู้ตรวจและผลรายหัวข้อ'),line(r.ok,r.ok?'ปกติ':'ชำรุด'),note);
+ const fail=r.fail||[],items=r.items||[];
  const pics=(r.photos||[]).filter(x=>x.startsWith('data:image/jpeg;base64,')||x.startsWith('https://drive.google.com/'));
- return el('div',{},el('small',{},`${d.getDate()} ${TH[d.getMonth()]} ${d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})} น. · ผู้ตรวจ: ${r.by}`),
-  ...(items.length?items.map(t=>{const ok=!fail.includes(t);return row(ok?'✓ ':'✗ ',el('span',{className:ok?'':'red'},t))})
-   :[row(el('span',{className:r.ok?'':'red'},r.ok?'✓ ปกติ':'✗ ชำรุด'+(fail.length?': '+fail.join(', '):''))),row(el('small',{},'บันทึกก่อนอัปเดต ไม่ได้เก็บรายหัวข้อ'))]),
-  r.note?row('หมายเหตุ: '+r.note):'',
-  pics.length?el('details',{className:'row'},el('summary',{},`📷 รูปถ่าย ${pics.length} รูป`),...pics.map(src=>el('img',{src,alt:'รูปการตรวจ',loading:'lazy'}))):'')
+ return el('div',{},el('small',{},`${when(r.at)} น. · ผู้ตรวจ: ${r.by}${r.via==='qr'?' · สแกนที่จุด':''}`),
+  ...(items.length?items.map(t=>line(!fail.includes(t),t))
+   :[line(r.ok,r.ok?'ปกติ':'ชำรุด'+(fail.length?': '+fail.join(', '):'')),el('small',{},'บันทึกนี้ไม่ได้เก็บผลรายหัวข้อ')]),
+  note,
+  pics.length?el('details',{},el('summary',{},`📷 รูปถ่าย ${pics.length} รูป`),...pics.map(src=>el('img',{src,alt:'รูปการตรวจ'}))):'')
 }
 // ใช้ผลที่ตรวจจริงก่อนข้อมูลนำเข้า ผลครั้งอื่นในเดือนเดียวกันพับไว้
 function monthView(list){
- if(!list.length)return[el('div',{},'ไม่มีผลตรวจในเดือนนี้')];
+ if(!list.length)return[el('div',{},'ไม่มีบันทึกผลตรวจในเดือนนี้')];
  const main=list.find(r=>r.by!==IMP)||list[0],rest=list.filter(r=>r!==main);
- return[record(main),rest.length?el('details',{className:'row'},el('summary',{},`ผลตรวจอื่นในเดือนนี้ (${rest.length})`),...rest.map(record)):'']
+ return[record(main),rest.length?el('details',{},el('summary',{},`ผลตรวจอื่นในเดือนนี้ (${rest.length})`),...rest.map(record)):'']
 }
 // ชำรุดครั้งแรก จนถึงครั้งแรกที่ตรวจผ่านอีกครั้ง
 function defects(h){
@@ -92,7 +91,7 @@ function defects(h){
 }
 function show({point,days,title},staff){
  const h=[...point.history].sort((a,b)=>b.at-a.at),last=h[0],now=ym(Date.now()),first=last?ym(h[h.length-1].at):now;
- const[kind,state]=!last?['wait','ยังไม่เคยตรวจ']:!last.ok?['bad','✗ ชำรุด']:Date.now()-last.at>days*864e5?['wait','ถึงกำหนดตรวจ']:['ok','✓ ปกติ'];
+ const[kind,state,stateEn]=!last?['wait','ยังไม่เคยตรวจ','Not yet inspected']:!last.ok?['bad','✗ ชำรุด','Defective']:Date.now()-last.at>days*864e5?['wait','! ถึงกำหนดตรวจ','Inspection due']:['ok','✓ ปกติ','Passed'];
  const floor=(point.name.match(/^ตึก\S+ ชั้น ?\d+/)||[''])[0],t=point.name.slice(floor.length).trim(),i=t.indexOf(': ');
  const months=el('div',{className:'card'}),detail=el('div',{className:'card'});
  const of=m=>h.filter(r=>ym(r.at)===m);
@@ -105,19 +104,32 @@ function show({point,days,title},staff){
    const b=el('button',{className:c},name,el('b',{},mark));b.setAttribute('aria-pressed',m===sel);
    b.onclick=()=>{sel=m;paint()};return b});
   const years=[];for(let y=Math.floor(first/12);y<=Math.floor(now/12);y++){const b=el('button',{textContent:y+543,onclick:()=>{year=y;sel=Math.min(y*12+11,now);paint()}});b.setAttribute('aria-pressed',y===year);years.push(b)}
-  months.replaceChildren(el('h2',{},`การตรวจปี ${year+543}: ${done} จาก ${due} เดือน`),years.length>1?el('div',{className:'years'},...years):'',
-   el('div',{className:'grid'},...cells),el('small',{},'แตะเดือนเพื่อดูรายละเอียด · นับตั้งแต่เดือนแรกที่มีข้อมูล'));
+  months.replaceChildren(el('h2',{},...bi(`ประวัติการตรวจปี ${year+543}: ตรวจแล้ว ${done} จาก ${due} เดือน`,`Inspection history ${year}`)),years.length>1?el('div',{className:'years np'},...years):'',
+   el('div',{className:'grid'},...cells),el('small',{},'✓ ปกติ · ✗ ชำรุด · “ไม่ตรวจ” ไม่มีบันทึก · แตะเดือนเพื่อดูรายละเอียด'));
   detail.replaceChildren(el('h2',{},mon(sel)),...monthView(of(sel)))
  }
  paint();
  const bad=defects(h);
- document.title=title;
+ const dept=i<0?t:t.slice(0,i),pos=i<0?'':t.slice(i+2);
+ const date=d=>d.f.by===IMP?mon(ym(d.f.at)):day(d.f.at);
+ const defectRows=bad.map(d=>{const f=d.found,x={f};return el('div',{className:'row'},el('div',{},
+   el('div',{},el('span',{className:'red'},'พบ '+date(x)),' '+(f.note||(f.fail||[]).join(', ')||'ชำรุด')),
+   el('small',{},d.pass?'สถานะ: ตรวจผ่านแล้ว '+(d.pass.by===IMP?stamp(d.pass):day(d.pass.at)):'สถานะ: ยังไม่แก้ไข')))});
+ document.title=`${point.id} ${dept} · ${title}`;
  view.replaceChildren(
-  el('div',{className:'card head'},el('small',{},title),el('h1',{},i<0?t:t.slice(0,i)),el('div',{},i<0?'':t.slice(i+2)),el('small',{},[floor,point.id].filter(Boolean).join(' · '))),
-  el('div',{className:'state '+kind},state),months,detail,
-  el('div',{className:'card'},el('h2',{},'รายการชำรุดและการแก้ไข'),...(bad.length?bad.map(d=>{const f=d.found,t=new Date(f.at);return el('div',{className:'row'},
-    el('span',{className:'red'},'พบ '+(f.by===IMP?mon(ym(f.at)):`${t.getDate()} ${TH[t.getMonth()]}`)),' '+(f.note||(f.fail||[]).join(', ')),
-    el('div',{},el('small',{},d.pass?'สถานะ: ตรวจผ่านแล้ว '+stamp(d.pass):'สถานะ: ยังไม่มีผลตรวจผ่าน')))}):[el('div',{},'ไม่พบรายการชำรุด')])))
+  el('header',{className:'head'},el('small',{},title),el('h1',{},'บันทึกการตรวจสอบไฟฉุกเฉิน'),el('small',{},'Emergency Light Inspection Record')),
+  el('div',{className:'state '+kind,role:'status'},el('b',{},state),el('span',{},stateEn)),
+  el('div',{className:'card'},
+   info('ตรวจล่าสุด','Last inspected',last?(last.by===IMP?mon(ym(last.at)):day(last.at)):'-'),
+   info('ผู้ตรวจ','Inspector',!last?'-':last.by===IMP?'ไม่ระบุ (ข้อมูลเดิม)':last.by),
+   info('กำหนดครั้งถัดไป','Next due',!last?'-':last.by===IMP?mon(ym(last.at+days*864e5)):day(last.at+days*864e5))),
+  el('div',{className:'card'},el('small',{},'จุดติดตั้ง · Location'),el('div',{className:'place'},dept),el('div',{},pos),
+   info('ตึก / ชั้น','Building / Floor',floor||'-'),info('รหัสอุปกรณ์','Equipment ID',point.id),info('รอบการตรวจ','Interval',`ทุก ${days} วัน`)),
+  months,detail,
+  el('div',{className:'card'},el('h2',{},'รายการชำรุดและการแก้ไข'),...(defectRows.length?defectRows:[el('div',{},'ไม่พบรายการชำรุดในประวัติ')])),
+  el('button',{className:'act np',textContent:'พิมพ์ / บันทึก PDF',onclick:()=>print()}),
+  el('div',{className:'foot'},el('small',{},'ข้อมูล ณ '+when(Date.now())+' น.')),
+  staff)
 }
 addEventListener('hashchange',load);
 load();
