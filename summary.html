@@ -41,6 +41,8 @@ body{text-align:center}.row{justify-content:center}.row>div{width:100%}
 .place{user-select:none;font-size:1.3rem}.floor{color:var(--mute);font-size:.95rem}
 .card h2{font-size:1rem;margin-bottom:6px}.card h2 .en{font-size:.75rem}.card small{font-size:.8rem;line-height:1.5}
 .grid button{min-height:48px;font-size:.9rem}
+.done{color:#fff;border-radius:12px;padding:14px;margin-bottom:10px;font-size:1.4rem;font-weight:600}.done.ok{background:var(--ok)}.done.bad{background:var(--no)}
+.row{justify-content:flex-start;text-align:left}
 </style></head><body><main id="view" aria-live="polite"></main>
 <script>
 const API='https://script.google.com/macros/s/AKfycbwEk7NK6WKco8EJ2GdQe0SJrnLyfWCsPidG5tUBsYp3gf8Y-IVuceBn1wG0aF-bRCw9/exec';
@@ -73,19 +75,17 @@ const day=t=>new Date(t).toLocaleDateString('th-TH',{dateStyle:'medium'});
 const bi=(th,en)=>[th,el('span',{className:'en'},en)];
 const line=(ok,t)=>el('div',{className:ok?'row':'row n'},el('b',{},ok?'✓':'✗'),el('span',{},t));
 const info=(th,en,v)=>el('div',{className:'kv'},el('span',{},...bi(th,en)),el('b',{},v));
-function record(r){
- const note=r.note?el('div',{className:'row'},'หมายเหตุ: '+r.note):'';
- if(r.by===IMP)return el('div',{},el('small',{},'จากรายงานเดิม'),line(r.ok,r.ok?'ปกติ':'ชำรุด'),note);
+// แสดงเฉพาะผลที่บันทึกจริง เดือนที่มีแต่ข้อมูลนำเข้าไม่แสดงรายละเอียด
+function monthView(list,m){
+ const card=(...k)=>el('div',{className:'card'},...k);
+ if(!list.length)return[card(el('h2',{},mon(m)),el('div',{},'ไม่มีบันทึกผลตรวจในเดือนนี้'))];
+ const r=list.find(x=>x.by!==IMP);
+ if(!r)return[];
  const fail=r.fail||[],items=r.items||[];
- return el('div',{},el('small',{},`${when(r.at)} น. · ผู้ตรวจ: ${r.by}${r.via==='qr'?' · สแกนที่จุด':''}`),
-  ...(items.length?items.map(t=>line(!fail.includes(t),t))
-   :[line(r.ok,r.ok?'ปกติ':'ชำรุด'+(fail.length?': '+fail.join(', '):'')),el('small',{},'บันทึกนี้ไม่ได้เก็บผลรายหัวข้อ')]),
-  note)
-}
-// ใช้ผลที่ตรวจจริงก่อนข้อมูลนำเข้า ผลครั้งอื่นในเดือนเดียวกันพับไว้
-function monthView(list){
- if(!list.length)return[el('div',{},'ไม่มีบันทึกผลตรวจในเดือนนี้')];
- return[record(list.find(r=>r.by!==IMP)||list[0])]
+ return[el('div',{className:'done '+(r.ok?'ok':'bad')},r.ok?'✓ ตรวจแล้ว':'✗ ตรวจแล้ว · พบชำรุด'),
+  card(el('h2',{},'หัวข้อที่ตรวจ'),...(items.length?items.map(t=>line(!fail.includes(t),t))
+   :[el('div',{},fail.length?'ไม่ผ่าน: '+fail.join(', '):'บันทึกนี้ไม่ได้เก็บผลรายหัวข้อ')])),
+  card(el('h2',{},mon(m)),el('small',{},`${when(r.at)} น. · ผู้ตรวจ: ${r.by}${r.via==='qr'?' · สแกนที่จุด':''}`),r.note?el('div',{},'หมายเหตุ: '+r.note):'')]
 }
 // ชำรุดครั้งแรก จนถึงครั้งแรกที่ตรวจผ่านอีกครั้ง
 function defects(h){
@@ -99,7 +99,7 @@ function show({point,days,title},staff){
  const h=[...point.history].sort((a,b)=>b.at-a.at),last=h[0],now=ym(Date.now()),first=last?ym(h[h.length-1].at):now;
  const[kind,state,stateEn]=!last?['wait','ยังไม่เคยตรวจ','Not yet inspected']:!last.ok?['bad','✗ ชำรุด','Defective']:Date.now()-last.at>days*864e5?['wait','! ถึงกำหนดตรวจ','Inspection due']:['ok','✓ ปกติ','Passed'];
  const floor=(point.name.match(/^ตึก\S+ ชั้น ?\d+/)||[''])[0],t=point.name.slice(floor.length).trim(),i=t.indexOf(': ');
- const months=el('div',{className:'card'}),detail=el('div',{className:'card'});
+ const months=el('div',{className:'card'}),detail=el('div');
  const of=m=>h.filter(r=>ym(r.at)===m);
  let year=Math.floor((last?ym(last.at):now)/12),sel=last?ym(last.at):now;
  function paint(){
@@ -111,9 +111,8 @@ function show({point,days,title},staff){
    b.onclick=()=>{sel=m;paint()};return b});
   const years=[];for(let y=Math.floor(first/12);y<=Math.floor(now/12);y++){const b=el('button',{textContent:y+543,onclick:()=>{year=y;sel=Math.min(y*12+11,now);paint()}});b.setAttribute('aria-pressed',y===year);years.push(b)}
   months.replaceChildren(el('h2',{},...bi(`ประวัติการตรวจปี ${year+543}: ตรวจแล้ว ${done} จาก ${due} เดือน`,`Inspection history ${year}`)),years.length>1?el('div',{className:'years np'},...years):'',
-   el('div',{className:'grid'},...cells),el('small',{},'✓ ปกติ · ✗ ชำรุด · “ไม่ตรวจ” ไม่มีบันทึก · แตะเดือนเพื่อดูรายละเอียด'));
-  detail.replaceChildren(el('h2',{},mon(sel)),...monthView(of(sel)));
-  const l=of(sel);detail.hidden=l.length>0&&l.every(r=>r.by===IMP)
+   el('div',{className:'grid'},...cells));
+  detail.replaceChildren(...monthView(of(sel),sel))
  }
  paint();
  const bad=defects(h.filter(r=>r.by!==IMP));
