@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ตรวจไฟฉุกเฉิน</title>
+<meta name="claude:search" content="ระบบตรวจสอบไฟฉุกเฉินด้วย QR Code เพิ่มจุดติดตั้ง พิมพ์ป้าย QR สแกนแล้วบันทึกผลตรวจ และดูประวัติ Emergency light inspection checklist with QR labels.">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef1ef;--card:#fff;--ink:#14231c;--mute:#5b6b63;--line:#cbd5cf;--exit:#00754a;--bad:#c22f21;--due:#9a6200;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1a15;--card:#18261f;--ink:#e8f0ec;--mute:#9db0a6;--line:#31453b;--exit:#2fbf82;--bad:#ff7a6b;--due:#f0b341}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1a15;--card:#18261f;--ink:#e8f0ec;--mute:#9db0a6;--line:#31453b;--exit:#2fbf82;--bad:#ff7a6b;--due:#f0b341}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 'IBM Plex Sans Thai',sans-serif}
+main{max-width:640px;margin:auto;padding:16px}h1{font-size:1.4rem;margin:0 0 8px;border-bottom:6px solid var(--exit)}h2{font-size:1.15rem}
+nav{flex-wrap:wrap;display:flex;gap:8px;margin:12px 0}a{color:var(--exit)}
+button,.btn,input,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 12px;text-decoration:none}
+input:not([type=checkbox]),textarea{width:100%;margin-bottom:8px}button.go{background:var(--exit);border-color:var(--exit);color:var(--bg);font-weight:600}
+.row{display:flex;justify-content:space-between;gap:8px;background:var(--card);padding:12px;margin-bottom:6px;border-left:8px solid var(--c);color:var(--ink);text-decoration:none}
+.row b{display:block}.row span:last-child{color:var(--c);font-weight:600;white-space:nowrap}small{color:var(--mute)}
+label.chk{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}label.chk input{width:22px;height:22px;accent-color:var(--exit)}
+.labels{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.tag{background:#fff;color:#000;border:2px solid var(--brand,#00754a);padding:10px;text-align:center;break-inside:avoid}.tag .q{width:max-content;margin:auto}
+figure{margin:8px 0}img{max-width:100%;border-radius:6px}
+.s1{background:#00875a}.s2{background:#c9372c}.s3{background:#6b7280}.t1{color:var(--ink)}.t2{color:var(--bad);font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tiles div{color:#fff;border-radius:8px;text-align:center;padding:10px 4px}.tiles b{display:block;font-size:2.6rem;line-height:1.2}
+.floor{background:var(--card);border:2px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}.floor h3{margin:0 0 8px;font-size:1.4rem}
+.count{display:grid;gap:6px}.count>div{color:#fff;border-radius:8px;padding:10px 14px}.count b{display:block;font-size:1.35rem}summary{cursor:pointer}
+.item{display:block;padding:10px 0;border-top:1px solid #fff6;color:#fff;text-decoration:none;font-size:1.15rem;line-height:1.5}.item small{display:block;color:#fff;font-size:1rem}
+@media screen and (max-width:600px){nav{position:fixed;left:0;right:0;bottom:0;z-index:5;margin:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}nav .btn{text-align:center;padding:12px 2px;font-size:1rem;white-space:nowrap}main{padding-bottom:96px}nav{border-radius:0}button,input,select,textarea{min-height:48px}button.go{width:100%;margin:6px 0}label.chk{padding:14px 0;align-items:center}label.chk input{min-height:0;width:28px;height:28px;flex:none}input[type=file]{max-width:100%}}
+.s1,.s2,.s3{color:#fff}nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--card);padding:4px;border-radius:10px}nav .btn{border:0;text-align:center;white-space:nowrap}nav a[aria-current]{background:var(--exit);color:var(--bg);font-weight:600}
+.tiles button{border:3px solid transparent;border-radius:10px;padding:8px 4px;color:#fff;cursor:pointer}.tiles button[aria-pressed=true]{border-color:var(--ink)}.hint{margin:4px 0 12px;font-size:.85rem;color:var(--mute);text-align:center}
+.bar2{display:flex;justify-content:space-between;align-items:center}.link{border:0;background:none;color:var(--mute);text-decoration:underline;cursor:pointer}
+.group{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:14px}.group h3{display:flex;justify-content:space-between;margin:0;padding:10px 14px;font-size:1.15rem;border-bottom:2px solid var(--exit)}.group h3 small{font-weight:400;font-size:.9rem}
+.line{display:flex;align-items:center;border-top:1px solid var(--line)}.line[hidden],.group[hidden]{display:none}.line .row{flex:1;min-width:0;margin:0;border:0;background:none;align-items:center;padding:12px 14px}.row b{font-size:1.1rem}.row small{display:block;font-size:.9rem;line-height:1.45}
+.row span:last-child.pill,.pill{flex:none;color:#fff;border-radius:999px;padding:2px 12px;font-size:.9rem}.pill.ok{background:#00875a}.pill.bad{background:#c9372c}.pill.wait{background:#6b7280}.del{flex:none;margin-right:10px;color:var(--bad);border-color:var(--bad)}
+.more{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:10px}.more[open] summary{margin-bottom:10px}
+@media print{*{print-color-adjust:exact;-webkit-print-color-adjust:exact}details::details-content{content-visibility:visible;display:block}:root{--ink:#000;--card:#fff;--line:#999}h1,nav,.np{display:none!important}body{background:#fff}.labels{grid-template-columns:repeat(3,1fr)}}
+</style></head><body><main>
+<h1 id="title">ตรวจไฟฉุกเฉิน</h1>
+<nav><a class="btn" href="#list">จุดติดตั้ง</a><a class="btn" href="#labels">ป้าย QR</a><a class="btn" href="#summary">สรุป</a><a class="btn" href="#setup">ตั้งค่า</a></nav>
+<p id="msg" class="np" role="status">กำลังโหลดข้อมูล…</p>
+<div id="view"></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+const BASE=location.href.split('#')[0];
+const DEF={title:'ตรวจไฟฉุกเฉิน',color:'',days:30,photos:3,label:'สแกนเพื่อตรวจ',qr:128,people:[],items:['ไฟแสดงสถานะ/ไฟชาร์จติดปกติ','กดปุ่ม Test แล้วหลอดติด','หลอดสว่างครบทุกดวง','แบตเตอรี่ไม่บวม ไม่มีคราบรั่ว','ติดตั้งแน่น ไม่มีสิ่งบัง และเสียบปลั๊กอยู่']};
+let cfg={...DEF},cfgCol=null;
+function apply(d){cfg={...DEF,...d};if(!Array.isArray(cfg.items)||!cfg.items.length)cfg.items=DEF.items;if(!Array.isArray(cfg.people))cfg.people=[];
+ $('#title').textContent=document.title=cfg.title;const r=document.documentElement.style;
+ for(const v of['--exit','--brand'])/^#[0-9a-f]{6}$/i.test(cfg.color)?r.setProperty(v,cfg.color):r.removeProperty(v)}
+let lights={},col=null,ready=false,assets={upload:blob=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok({id:r.result});r.onerror=no;r.readAsDataURL(blob)})},
+downloads={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}};
+const $=s=>document.querySelector(s),view=$('#view');
+function el(tag,props,...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e}
+function status(l){const h=l.history&&l.history[0];
+ if(!h)return['ยังไม่เคยตรวจ','var(--due)'];
+ if(!h.ok)return['ชำรุด','var(--bad)'];
+ if(Date.now()-h.at>cfg.days*864e5)return['ถึงกำหนด','var(--due)'];
+ return['ปกติ','var(--exit)']}
+const when=t=>new Date(t).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'});
+const TH=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const clean=v=>String(v??'').replace(/\s+/g,' ').trim();
+const keyOf=n=>n.replace(/^(ตึก\S+ ชั้น ?\d+) /,'$1|').replace(/ \(ดวงที่ (\d+)\/\d+\)$/,'|$1');
+async function fromExcel(f){
+ const wb=XLSX.read(await f.arrayBuffer()),out={},ids={};let next=1;
+ for(const[id,l]of Object.entries(lights)){const k=keyOf(l.name);ids[/\|\d+$/.test(k)&&l.name.includes('(ดวงที่')?k:k+'|1']=id;
+  const m=id.match(/^EL-(\d+)$/);if(m)next=Math.max(next,+m[1]+1)}
+ const sheets=wb.SheetNames.map(n=>{const rows=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:''});
+  const m=rows.flat().join(' ').match(new RegExp('ประจำเดือน\\s*('+TH.join('|')+')\\s*(25\\d\\d)'));
+  return m&&{rows,at:new Date(m[2]-543,TH.indexOf(m[1]),1,9).getTime()}}).filter(Boolean).sort((a,b)=>a.at-b.at);
+ if(!sheets.length)throw Error('no month');
+ for(const{rows,at}of sheets){let floor='';const seen=new Set(),count={};
+  for(const r of rows){const a=clean(r[0]),pos=clean(r[1]),qty=Number(r[2]);
+   if(a.startsWith('ตึก')){if(!seen.has(a)){seen.add(a);floor=a}continue}
+   if(!floor||!a||!pos||!(qty>=1&&qty<=50))continue;
+   const ok=!!clean(r[3]),bad=!ok&&!!(clean(r[4])||clean(r[5]));
+   const note=clean(r.slice(5).find(v=>clean(v).length>1));
+   for(let i=0;i<qty;i++){
+    const base=floor+'|'+a+': '+pos,n=count[base]=(count[base]||0)+1,k=base+'|'+n;
+    let id=ids[k];if(!id){id=ids[k]='EL-'+String(next++).padStart(3,'0')}
+    const d=out[id]||(out[id]={name:lights[id]?.name||`${floor} ${a}: ${pos}${qty>1?` (ดวงที่ ${i+1}/${qty})`:''}`,history:[...(lights[id]?.history||[])]});
+    if(!ok&&!bad)continue;
+    const same=x=>ym(x.at)===ym(at);
+    if(d.history.some(x=>same(x)&&x.by!=='นำเข้าจากรายงาน'))continue;
+    d.history=[...d.history.filter(x=>!same(x)),{at,by:'นำเข้าจากรายงาน',ok,fail:ok?[]:['ผิดปกติ'],note:ok?'':note}].sort((x,y)=>y.at-x.at).slice(0,36)}
+  }}
+ return out}
+async function save(id,data){
+ try{
+  if(col)await col.doc(id).set(data);
+  else{const next={...lights,[id]:data};localStorage.setItem('el',JSON.stringify(next))}
+  lights[id]=data;$('#msg').textContent='บันทึกแล้ว';return true
+ }catch(e){$('#msg').textContent='บันทึกไม่สำเร็จ ตรวจสอบสิทธิ์และการเชื่อมต่อ แล้วลองใหม่';return false}
+}
+async function shrink(f){const b=await createImageBitmap(f),k=Math.min(1,480/Math.max(b.width,b.height));
+ const c=el('canvas',{width:Math.round(b.width*k),height:Math.round(b.height*k)});c.getContext('2d').drawImage(b,0,0,c.width,c.height);
+ return new Promise((ok,no)=>c.toBlob(x=>x?ok(x):no(),'image/jpeg',.8))}
+function render(){
+ if(!ready)return;
+ const h=decodeURIComponent(location.hash.slice(1))||'list',all=Object.entries(lights).sort();
+ for(const a of document.querySelectorAll('nav a'))a.getAttribute('href')==='#'+h?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
+ view.replaceChildren();
+ if(h==='labels'){
+  const g=el('div',{className:'labels'});
+  for(const[id,l]of all){const q=el('div',{className:'q'});
+   new QRCode(q,{text:BASE+'#'+id,width:+cfg.qr,height:+cfg.qr});
+   g.append(el('div',{className:'tag'},el('b',{},cfg.label),q,el('b',{},id),el('div',{},l.name)))}
+  const dl=el('button',{className:'go np',textContent:'ดาวน์โหลดป้าย PDF'});
+  dl.onclick=async()=>{dl.disabled=true;$('#msg').textContent='กำลังสร้างไฟล์ PDF…';
+   try{await downloads.save(await labelPdf(all));$('#msg').textContent='บันทึกไฟล์แล้ว เปิดไฟล์แล้วสั่งพิมพ์ขนาด A4'}catch(e){$('#msg').textContent='ยังไม่ได้บันทึกไฟล์ กดดาวน์โหลดอีกครั้ง'}dl.disabled=false};
+  view.append(el('p',{className:'np'},!all.length?'ยังไม่มีป้าย เพิ่มจุดติดตั้งก่อน':downloads?dl:'หน้าจอนี้ดาวน์โหลดไฟล์ไม่ได้'),g)
+ }else if(h==='summary')summary(all);
+ else if(h==='setup')setup();
+ else if(lights[h])detail(h,lights[h]);
+ else list(all,h)
+}
+let month='';
+const ym=t=>{const d=new Date(t);return d.getFullYear()*12+d.getMonth()};
+async function report(all,m){
+ const month=`${TH[m%12]} ${Math.floor(m/12)+543}`,floors={},total=[0,0,0,0];
+ for(const[,l]of all){const f=(l.name.match(/^ตึก\S+ ชั้น ?\d+/)||['ตึกอื่น ๆ'])[0],g=floors[f]||(floors[f]={n:[0,0,0,0],rows:[]});
+  const r=(l.history||[]).find(r=>ym(r.at)==m),k=r?(r.ok?1:2):3,t=l.name.replace(f,'').replace(/ \(ดวงที่ \d+\/\d+\)$/,'').trim(),i=t.indexOf(': ');
+  for(const a of[g.n,total]){a[0]++;a[k]++}
+  g.rows.push([i<0?t:t.slice(0,i),i<0?t:t.slice(i+2),k,k===3?'ไม่ได้ตรวจ':k===2?r.note||r.fail.join(', '):''])}
+ const wb=new ExcelJS.Workbook(),NAVY='FF1F3864',line={style:'thin',color:{argb:'FFBFBFBF'}};
+ const sheet=(name,widths,landscape)=>{const ws=wb.addWorksheet(name,{views:[{showGridLines:false}],pageSetup:{paperSize:9,orientation:landscape?'landscape':'portrait',fitToPage:true,fitToWidth:1,fitToHeight:0,horizontalCentered:true,margins:{left:.4,right:.4,top:.5,bottom:.6,header:.2,footer:.3}},headerFooter:{oddFooter:'หน้า &P / &N'}});ws.n=widths.length;widths.forEach((w,i)=>ws.getColumn(i+1).width=w);return ws};
+ const row=(ws,v,o={})=>{const r=ws.addRow(v);for(let c=1;c<=ws.n;c++){const x=r.getCell(c);
+   x.font={name:'Tahoma',size:o.size||10,bold:!!o.bold,color:{argb:o.color||'FF000000'}};
+   x.alignment={vertical:'middle',wrapText:!o.merge,horizontal:o.center||c>1&&(ws.n<6||c>2&&c<6)?'center':'left'};
+   if(o.fill)x.fill={type:'pattern',pattern:'solid',fgColor:{argb:o.fill}};
+   if(!o.plain)x.border={top:line,bottom:line,left:line,right:line}}
+  if(o.merge)ws.mergeCells(r.number,1,r.number,ws.n);if(o.h)r.height=o.h;return r};
+ const banner=(ws,t)=>{row(ws,[t],{merge:1,plain:1,center:1,size:16,bold:1,color:'FFFFFFFF',fill:NAVY,h:34});row(ws,[`ประจำเดือน ${month}`],{merge:1,plain:1,center:1,size:11,color:NAVY,h:22})};
+ const head=(ws,v)=>row(ws,v,{center:1,bold:1,color:'FFFFFFFF',fill:NAVY,h:22});
+ const s=sheet('สรุปผู้บริหาร',[30,14,14,14,16]);
+ row(s,['สรุปผลการตรวจไฟฉุกเฉิน'],{merge:1,plain:1,center:1,size:16,bold:1,color:'FFFFFFFF',fill:NAVY,h:34});
+ row(s,[`เดือน ${month}`],{merge:1,plain:1,center:1,size:11,color:NAVY,h:22});s.addRow([]);
+ row(s,['สถานะรวม','ทั้งหมด','ปกติ','ผิดปกติ','ไม่ได้ตรวจ'],{center:1,bold:1,fill:'FFD9E1F2'});
+ const big=row(s,['จำนวน (ดวง)',...total],{size:20,bold:1,h:36});big.getCell(3).font={name:'Tahoma',size:20,bold:true,color:{argb:'FF00703C'}};big.getCell(4).font={name:'Tahoma',size:20,bold:true,color:{argb:'FFC00000'}};
+ const pc=row(s,['สัดส่วน',...total.map(n=>n/total[0])]);for(let c=2;c<6;c++)pc.getCell(c).numFmt='0%';
+ s.addRow([]);head(s,['อาคาร / ชั้น','ทั้งหมด','ปกติ','ผิดปกติ','ไม่ได้ตรวจ']);
+ const first=s.rowCount+1;
+ for(const[f,g]of Object.entries(floors)){const r=row(s,[f,...g.n]);if(g.n[2])r.getCell(4).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFCE4E4'}}}
+ const last=s.rowCount;
+ row(s,['รวมทั้งหมด',...total.map((n,i)=>({formula:`SUM(${'BCDE'[i]}${first}:${'BCDE'[i]}${last})`,result:n}))],{bold:1,fill:'FFD9E1F2'});
+ const d=sheet('รายละเอียด',[30,52,8,8,10,34],true);
+ banner(d,'รายงานตรวจ ไฟฉุกเฉิน');
+ head(d,['แผนกที่ติดตั้ง','ตำแหน่ง ติดไฟฉุกเฉิน','จำนวน','ปกติ','ผิดปกติ','หมายเหตุ']);d.pageSetup.printTitlesRow='3:3';
+ let prev='';
+ for(const[f,g]of Object.entries(floors)){const bld=f.split(' ')[0];if(prev&&prev!==bld)d.getRow(d.rowCount).addPageBreak();prev=bld;
+  row(d,[f],{merge:1,bold:1,fill:'FFD9E1F2',h:20});
+  for(const[a,b,k,note]of g.rows){const r=row(d,[a,b,1,k===1?'✓':'',k===2?'✗':'',note],{fill:k===2?'FFFCE4E4':k===3?'FFEDEDED':undefined});
+   for(const[c,col]of[[4,'FF00703C'],[5,'FFC00000']])r.getCell(c).font={name:'Tahoma',size:12,bold:true,color:{argb:col}}}
+  row(d,['','รวม',g.n[0],g.n[1],g.n[2],g.n[3]?`ไม่ได้ตรวจ ${g.n[3]}`:''],{bold:1,fill:'FFF2F2F2'})}
+ row(d,['','รวมทั้งหมด',total[0],total[1],total[2],total[3]?`ไม่ได้ตรวจ ${total[3]}`:''],{bold:1,fill:'FFD9E1F2',h:22});
+ for(const ws of[s,d]){ws.addRow([]);ws.addRow([]);
+  for(const t of['ผู้รายงาน ........................................   วันที่ ......./......./.......','ผู้ตรวจสอบ / อนุมัติ .............................   วันที่ ......./......./.......'])row(ws,[t],{merge:1,plain:1,h:30})}
+ return{filename:`รายงานไฟฉุกเฉิน-${Math.floor(m/12)+543}-${String(m%12+1).padStart(2,'0')}.xlsx`,data:new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+}
+async function labelPdf(all){
+ await document.fonts.ready;
+ const{jsPDF}=window.jspdf,pdf=new jsPDF({unit:'mm',format:'a4'});
+ const c=el('canvas',{width:620,height:680}),x=c.getContext('2d'),seg=new Intl.Segmenter('th',{granularity:'word'});
+ for(let i=0;i<all.length;i++){const[id,l]=all[i],n=i%12;if(i&&!n)pdf.addPage();
+  x.fillStyle='#fff';x.fillRect(0,0,620,680);x.strokeStyle=x.fillStyle='#000';x.lineWidth=5;x.strokeRect(3,3,614,674);x.textAlign='center';
+  const text=(t,y,size,w)=>{x.font=`${w} ${size}px 'IBM Plex Sans Thai',sans-serif`;x.fillText(t,310,y,590)};
+  text(cfg.label,52,36,600);
+  const q=el('div');new QRCode(q,{text:BASE+'#'+id,width:370,height:370});x.drawImage(q.querySelector('canvas'),125,75);
+  text(id,492,38,600);
+  x.font="400 28px 'IBM Plex Sans Thai',sans-serif";const lines=[''];
+  for(const{segment}of seg.segment(l.name)){const t=lines[lines.length-1];if(t&&x.measureText(t+segment).width>580)lines.push(segment);else lines[lines.length-1]=t+segment}
+  lines.slice(0,4).forEach((t,j)=>text(t.trim(),538+j*40,28,400));
+  pdf.addImage(c.toDataURL('image/png'),'PNG',8+(n%3)*65,8+Math.floor(n/3)*71,62,68,undefined,'FAST')}
+ return{filename:'ป้าย-QR-ไฟฉุกเฉิน.pdf',data:pdf.output('blob')}
+}
+function summary(all){
+ const months=[...new Set(all.flatMap(([,l])=>(l.history||[]).map(r=>ym(r.at))))].sort((a,b)=>b-a);
+ if(!months.length)return view.append(el('p',{},'ยังไม่มีผลตรวจ บันทึกผลหรือนำเข้าไฟล์ก่อน'));
+ if(!months.includes(+month))month=months[0];
+ const label=m=>new Date(Math.floor(m/12),m%12,1).toLocaleDateString('th-TH',{month:'long',year:'numeric'});
+ const pick=el('select',{className:'btn np'},...months.map(m=>el('option',{value:m,textContent:label(m)})));
+ pick.value=month;pick.onchange=()=>{month=pick.value;render()};
+ const floors={},total=[0,0,0,0];
+ for(const[id,l]of all){
+  const f=(l.name.match(/^ตึก\S+ ชั้น ?\d+/)||['อื่น ๆ'])[0];
+  const r=(l.history||[]).find(r=>ym(r.at)==month),k=r?(r.ok?1:2):3;
+  const g=floors[f]||(floors[f]={n:[0,0,0,0],rows:[]});
+  for(const a of[g.n,total]){a[0]++;a[k]++}
+  g.rows.push([id,l.name.replace(f,'').trim(),k])}
+ const names=['','✓ ใช้ได้','✗ เสีย','? ยังไม่ตรวจ'];
+ const tiles=el('div',{className:'tiles'},...[1,2,3].map(k=>el('div',{className:'s'+k},el('b',{},String(total[k])),names[k])));
+ const out=el('button',{className:'go np',textContent:'ส่งออก Excel'});
+ out.onclick=async()=>{try{await downloads.save(await report(all,+month));$('#msg').textContent='ส่งออกไฟล์แล้ว'}catch(e){$('#msg').textContent='ยังไม่ได้บันทึกไฟล์ กดส่งออกอีกครั้ง'}};
+ view.append(pick,' ',downloads?out:el('small',{},'หน้าจอนี้ส่งออกไฟล์ไม่ได้'),el('p',{},`ไฟฉุกเฉินทั้งหมด ${total[0]} ดวง`),tiles,el('h2',{},'แยกตามชั้น'));
+ for(const[f,g]of Object.entries(floors)){
+  const count=el('div',{className:'count'},...[2,3,1].filter(k=>g.n[k]).map(k=>el('div',{className:'s'+k},el('b',{},`${names[k]} ${g.n[k]} ดวง`),
+   ...g.rows.filter(r=>r[2]===k).map(([id,place])=>el('a',{className:'item',href:'#'+id},place,el('small',{},'รหัส '+id))))));
+  const card=el('section',{className:'floor'},el('h3',{},f.replace(/ชั้น ?/,'ชั้น ')),count);
+  view.append(card)
+ }
+}
+function setup(){
+ const field=(label,props,tag='input')=>{const i=el(tag,props);view.append(el('label',{},label,i));return i};
+ view.append(el('h2',{},'ตั้งค่าระบบ'));
+ const title=field('ชื่อระบบ',{value:cfg.title}),color=field('สีหลัก ',{type:'color',value:cfg.color||'#00754a'});
+ const days=field('รอบตรวจ (วัน)',{type:'number',min:1,value:cfg.days}),photos=field('จำนวนรูปสูงสุดต่อการตรวจ (0–6)',{type:'number',min:0,max:6,value:cfg.photos});
+ const items=field('เช็กลิสต์ (บรรทัดละ 1 ข้อ)',{rows:7,value:cfg.items.join('\n')},'textarea');
+ const people=field('รายชื่อผู้ตรวจ (บรรทัดละ 1 ชื่อ)',{rows:4,value:cfg.people.join('\n')},'textarea');
+ const label=field('ข้อความบนป้าย QR',{value:cfg.label}),qr=field('ขนาด QR (96–240)',{type:'number',min:96,max:240,value:cfg.qr});
+ const lines=t=>t.value.split('\n').map(x=>x.trim()).filter(Boolean);
+ const clamp=(v,a,b,d)=>v.value===''?d:Math.min(b,Math.max(a,Math.round(+v.value)));
+ const put=async d=>{try{if(cfgCol)await cfgCol.doc('main').set(d);else localStorage.setItem('cfg',JSON.stringify(d));apply(d);render();$('#msg').textContent='บันทึกการตั้งค่าแล้ว'}
+  catch(e){$('#msg').textContent='บันทึกไม่สำเร็จ ต้องเป็นเจ้าของหรือผู้แก้ไขจึงเปลี่ยนการตั้งค่าได้'}};
+ const ok=el('button',{className:'go',textContent:'บันทึกการตั้งค่า'}),back=el('button',{textContent:'คืนค่าเริ่มต้น'});
+ ok.onclick=()=>put({title:title.value.trim()||DEF.title,color:color.value,days:clamp(days,1,3650,30),photos:clamp(photos,0,6,3),items:lines(items).length?lines(items):DEF.items,people:lines(people),label:label.value.trim()||DEF.label,qr:clamp(qr,96,240,128)});
+ back.onclick=()=>{if(back.dataset.sure)put(DEF);else{back.dataset.sure=1;back.textContent='กดอีกครั้งเพื่อคืนค่าเริ่มต้น'}};
+ view.append(el('p',{},ok,' ',back))
+}
+let filter='',query='',manage=false;
+function list(all,h){
+ if(h!=='list')view.append(el('p',{},'ไม่พบรหัส '+h));
+ const kind=l=>{const t=status(l)[0];return t==='ปกติ'?'ok':t==='ชำรุด'?'bad':'wait'};
+ const count={ok:0,bad:0,wait:0};for(const[,l]of all)count[kind(l)]++;
+ const tiles=el('div',{className:'tiles'}),groups=el('div'),empty=el('p',{textContent:'ไม่พบรายการที่ค้นหา'});
+ for(const[k,t,c]of[['bad','ชำรุด','s2'],['wait','รอตรวจ','s3'],['ok','ปกติ','s1']]){
+  const b=el('button',{className:c},el('b',{},String(count[k])),t);b.dataset.k=k;
+  b.onclick=()=>{filter=filter===k?'':k;show()};tiles.append(b)}
+ const find=el('input',{type:'search',placeholder:'ค้นหารหัส แผนก หรือชั้น',value:query});
+ find.oninput=()=>{query=find.value;show()};
+ const edit=el('button',{className:'link',textContent:manage?'เสร็จสิ้น':'ลบรายการ'});
+ edit.onclick=()=>{manage=!manage;render()};
+ const floors={};
+ for(const[id,l]of all){const f=(l.name.match(/^ตึก\S+ ชั้น ?\d+/)||['อื่น ๆ'])[0];(floors[f]||(floors[f]=[])).push([id,l])}
+ for(const[f,rows]of Object.entries(floors)){
+  const box=el('section',{className:'group'},el('h3',{},f.replace(/ชั้น ?/,'ชั้น '),el('small',{},`${rows.length} ดวง`)));
+  for(const[id,l]of rows){
+   const t=l.name.replace(f==='อื่น ๆ'?'':f,'').trim(),i=t.indexOf(': '),k=kind(l);
+   const a=el('a',{className:'row',href:'#'+id},el('span',{},el('b',{},i<0?t:t.slice(0,i)),el('small',{},(i<0?'':t.slice(i+2)+' · ')+id)),el('span',{className:'pill '+k},status(l)[0]));
+   const line=el('div',{className:'line'},a);line.dataset.k=k;line.dataset.q=(id+' '+l.name).toLowerCase();
+   if(manage){const del=el('button',{className:'del',textContent:'ลบ'});
+    del.onclick=async()=>{if(!del.dataset.sure){del.dataset.sure=1;del.textContent='ยืนยันลบ';setTimeout(()=>{delete del.dataset.sure;del.textContent='ลบ'},4000);return}
+     del.disabled=true;
+     try{if(col)await col.doc(id).delete();const next={...lights};delete next[id];if(!col)localStorage.setItem('el',JSON.stringify(next));lights=next;render();$('#msg').textContent='ลบ '+id+' แล้ว'}
+     catch(e){del.disabled=false;$('#msg').textContent='ลบไม่สำเร็จ ตรวจสอบสิทธิ์และการเชื่อมต่อ'}};
+    line.append(del)}
+   box.append(line)}
+  groups.append(box)}
+ function show(){const q=query.trim().toLowerCase();let any=false;
+  for(const b of tiles.children)b.setAttribute('aria-pressed',b.dataset.k===filter);
+  for(const box of groups.children){let n=0;for(const x of box.querySelectorAll('.line')){x.hidden=!x.dataset.q.includes(q)||!!filter&&x.dataset.k!==filter;if(!x.hidden)n++}box.hidden=!n;if(n)any=true}
+  empty.hidden=any||!all.length}
+ if(all.length)view.append(tiles,el('p',{className:'hint'},'แตะช่องสีเพื่อดูเฉพาะกลุ่ม'),find,el('div',{className:'bar2'},el('span',{},`ทั้งหมด ${all.length} ดวง`),edit),groups,empty);
+ else view.append(el('p',{},'ยังไม่มีจุดติดตั้ง เพิ่มจุดแรกหรือนำเข้าจาก Excel ด้านล่าง'));
+ show();
+ const code=el('input',{placeholder:'รหัส เช่น EL-001'}),name=el('input',{placeholder:'ตำแหน่ง เช่น ตึกเก่า ชั้น 2 หน้าบันได'});
+ const add=el('button',{className:'go',textContent:'เพิ่มจุดติดตั้ง'});
+ add.onclick=async()=>{const id=code.value.trim().toUpperCase();
+  if(!/^[A-Z0-9-]{1,30}$/.test(id)||['LIST','LABELS','SUMMARY','SETUP'].includes(id)||!name.value.trim())return $('#msg').textContent='ใส่รหัส (A-Z, 0-9, ขีดกลาง) และตำแหน่ง';
+  if(lights[id])return $('#msg').textContent='รหัสนี้มีแล้ว';
+  if(await save(id,{name:name.value.trim(),history:[]}))render()};
+ const file=el('input',{type:'file',accept:'.xlsx,.xls,.json'});
+ file.onchange=async()=>{const f=file.files[0];if(!f)return;let data,isJson=/\.json$/i.test(f.name);
+  try{data=Object.entries(isJson?JSON.parse(await f.text()):await fromExcel(f));if(!data.length)throw 0}
+  catch(e){return $('#msg').textContent='อ่านไฟล์ไม่ได้ ใช้ไฟล์ Excel ตามแบบรายงานเดิม (มีคำว่า “ประจำเดือน …” และหัวข้อตึก/ชั้น)'}
+  file.disabled=true;let done=0,skip=0;
+  for(const[id,d]of data){
+   if((isJson&&lights[id])||!/^[A-Z0-9-]{1,30}$/.test(id)||!d||typeof d.name!=='string'||!Array.isArray(d.history)){skip++;continue}
+   if(!await save(id,d))break;
+   $('#msg').textContent=`กำลังนำเข้า ${++done} จาก ${data.length} จุด`}
+  render();$('#msg').textContent=`นำเข้า ${done} จุด ข้าม ${skip} จุด จากทั้งหมด ${data.length}`};
+ view.append(el('details',{className:'more'},el('summary',{},'＋ เพิ่มจุดติดตั้ง'),code,name,add),el('details',{className:'more'},el('summary',{},'นำเข้าจากไฟล์ Excel หรือไฟล์สำรอง'),file),el('button',{textContent:'ดาวน์โหลดไฟล์สำรองข้อมูล',onclick:()=>downloads.save({filename:'lights-backup.json',data:new Blob([JSON.stringify(lights)],{type:'application/json'})})}))
+}
+function detail(id,l){
+ const[s]=status(l);
+ view.append(el('h2',{},id+' · '+s),el('p',{},l.name));
+ const boxes=cfg.items.map(t=>{const c=el('input',{type:'checkbox'});view.append(el('label',{className:'chk'},c,t));return c});
+ let who='';try{who=localStorage.getItem('who')||''}catch(e){}
+ const by=el('input',{placeholder:'ชื่อผู้ตรวจ',value:who}),note=el('textarea',{placeholder:'หมายเหตุ / อาการที่พบ'});
+ const pics=el('input',{type:'file',accept:'image/*',multiple:true});
+ by.setAttribute('list','people');view.append(el('datalist',{id:'people'},...cfg.people.map(value=>el('option',{value}))));
+ const btn=el('button',{className:'go',textContent:'บันทึกผลตรวจ'});
+ let confirmed=false;
+ btn.onclick=async()=>{
+  if(!by.value.trim())return $('#msg').textContent='ใส่ชื่อผู้ตรวจก่อน';
+  const fail=cfg.items.filter((_,i)=>!boxes[i].checked);
+  if(fail.length&&!confirmed){confirmed=true;btn.textContent=`ยืนยันบันทึกว่าชำรุด (ไม่ผ่าน ${fail.length} ข้อ)`;return}
+  try{localStorage.setItem('who',by.value.trim())}catch(e){}
+  btn.disabled=true;
+  const photos=[];
+  try{for(const f of assets?[...pics.files].slice(0,cfg.photos):[]){$('#msg').textContent='กำลังอัปโหลดรูป…';photos.push((await assets.upload(await shrink(f))).id)}}
+  catch(e){btn.disabled=false;return $('#msg').textContent='อัปโหลดรูปไม่สำเร็จ ลองใหม่ หรือเอารูปออกแล้วบันทึก'}
+  const rec={at:Date.now(),by:by.value.trim(),ok:!fail.length,fail,note:note.value.trim(),photos};
+  if(await save(id,{name:l.name,history:[rec,...(l.history||[])].slice(0,36)}))render();else btn.disabled=false};
+ const rename=el('input',{value:l.name}),ren=el('button',{textContent:'บันทึกชื่อ/ตำแหน่ง'}),del=el('button',{textContent:'ลบจุดนี้'});
+ ren.onclick=async()=>{if(rename.value.trim()&&await save(id,{...l,name:rename.value.trim()}))render()};
+ del.onclick=async()=>{if(!del.dataset.sure){del.dataset.sure=1;del.textContent='กดอีกครั้งเพื่อลบจุดและประวัติ';return}
+  try{if(col)await col.doc(id).delete();const next={...lights};delete next[id];if(!col)localStorage.setItem('el',JSON.stringify(next));lights=next;location.hash='list'}catch(e){$('#msg').textContent='ลบไม่สำเร็จ'}};
+ view.append(el('details',{},el('summary',{},'แก้ไข / ลบจุดติดตั้ง'),rename,ren,' ',del));
+ view.append(el('p',{},el('small',{},'ติ๊กเฉพาะข้อที่ผ่าน')),by,note,cfg.photos<1?'':assets?el('label',{},`แนบรูป (ไม่เกิน ${cfg.photos} รูป)`,pics):el('p',{},el('small',{},'บัญชีหรือหน้าจอนี้แนบรูปไม่ได้')),btn,el('h2',{},'ประวัติการตรวจ'));
+ for(const r of l.history||[])view.append(el('p',{},`${when(r.at)} · ${r.by} · ${r.ok?'ปกติ':'ชำรุด: '+r.fail.join(', ')}${r.note?' · '+r.note:''}`));
+ for(const r of l.history||[])for(const p of r.photos||[])if(p.startsWith('data:image/jpeg;base64,'))view.append(el('figure',{},el('img',{src:p,alt:'รูปการตรวจ',loading:'lazy'}),el('figcaption',{},when(r.at))))
+}
+addEventListener('hashchange',()=>{$('#msg').textContent='';render()});
+window.claude&&claude.use('downloads').then(d=>{downloads=d;if(d&&['#summary','#labels'].includes(location.hash))render()}).catch(()=>{});
+window.claude&&claude.use('assets').then(a=>{assets=a;if(a&&lights[location.hash.slice(1)]&&!view.querySelector(':checked'))render()}).catch(()=>{});
+(async()=>{
+ let db=null;try{db=window.claude&&await claude.use('db')}catch(e){}
+ if(db){col=db.collection('lights');cfgCol=db.collection('settings');
+  cfgCol.doc('main').onSnapshot(d=>{apply(d.exists?d.data():{});if(location.hash!=='#setup'&&!view.contains(document.activeElement)&&!view.querySelector(':checked'))render()},()=>{});
+  col.onSnapshot(s=>{lights={};s.docs.forEach(d=>lights[d.id]=d.data());
+   const first=!ready;ready=true;if(first)$('#msg').textContent='';
+   if(first||location.hash!=='#setup'&&!view.contains(document.activeElement)&&!view.querySelector(':checked')&&![...view.querySelectorAll('input[type=file]')].some(i=>i.files.length))render()},
+  ()=>$('#msg').textContent='โหลดข้อมูลไม่สำเร็จ ลองเปิดหน้าใหม่')
+ }else{try{apply(JSON.parse(localStorage.getItem('cfg'))||{})}catch(e){}
+  try{lights=JSON.parse(localStorage.getItem('el'))||{}}catch(e){}
+  ready=true;$('#msg').textContent='โหมดเครื่องเดียว: ข้อมูลเก็บในเบราว์เซอร์นี้เท่านั้น';render()}
+})();
+</script></body></html>
