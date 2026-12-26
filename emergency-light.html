@@ -32,6 +32,14 @@ figure{margin:8px 0}img{max-width:100%;border-radius:6px}
 .line{display:flex;align-items:center;border-top:1px solid var(--line)}.line[hidden],.group[hidden]{display:none}.line .row{flex:1;min-width:0;margin:0;border:0;background:none;align-items:center;padding:12px 14px}.row b{font-size:1.1rem}.row small{display:block;font-size:.9rem;line-height:1.45}
 .row span:last-child.pill,.pill{flex:none;color:#fff;border-radius:999px;padding:2px 12px;font-size:.9rem}.pill.ok{background:#00875a}.pill.bad{background:#c9372c}.pill.wait{background:#6b7280}.del{flex:none;margin-right:10px;color:var(--bad);border-color:var(--bad)}
 .more{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:10px}.more[open] summary{margin-bottom:10px}
+body.one h1,body.one nav{display:none}#msg:empty{display:none}
+.back{display:inline-block;padding:8px 0;text-decoration:none;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}.card h2{font-size:1.5rem;margin:6px 0 0}.card small{display:block}
+button.wide,button.save{width:100%;min-height:56px;border-radius:12px;font-weight:600;margin-bottom:8px}button.wide{border-color:var(--exit);color:var(--exit)}
+button.save{color:#fff;border:0;font-size:1.2rem;margin-top:12px}button.save.ok,.done.ok{background:#00875a}button.save.bad,.done.bad{background:#c9372c}
+.done{color:#fff;border-radius:12px;padding:20px;text-align:center;margin-top:12px}.done b{display:block;font-size:1.6rem}
+.hist{background:var(--card);border-left:8px solid #00875a;padding:8px 12px;margin-bottom:8px}.hist.bad{border-color:#c9372c}.hist small{display:block}
+body.one main{padding-bottom:32px}
 @media print{*{print-color-adjust:exact;-webkit-print-color-adjust:exact}details::details-content{content-visibility:visible;display:block}:root{--ink:#000;--card:#fff;--line:#999}h1,nav,.np{display:none!important}body{background:#fff}.labels{grid-template-columns:repeat(3,1fr)}}
 </style></head><body><main>
 <h1 id="title">ตรวจไฟฉุกเฉิน</h1>
@@ -104,6 +112,7 @@ function render(){
  const h=decodeURIComponent(location.hash.slice(1))||'list',all=Object.entries(lights).sort();
  for(const a of document.querySelectorAll('nav a'))a.getAttribute('href')==='#'+h?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
  view.replaceChildren();
+ document.body.classList.toggle('one',!!lights[h]);
  if(h==='labels'){
   const g=el('div',{className:'labels'});
   for(const[id,l]of all){const q=el('div',{className:'q'});
@@ -274,37 +283,57 @@ function list(all,h){
   render();$('#msg').textContent=`นำเข้า ${done} จุด ข้าม ${skip} จุด จากทั้งหมด ${data.length}`};
  view.append(el('details',{className:'more'},el('summary',{},'＋ เพิ่มจุดติดตั้ง'),code,name,add),el('details',{className:'more'},el('summary',{},'นำเข้าจากไฟล์ Excel หรือไฟล์สำรอง'),file),el('button',{textContent:'ดาวน์โหลดไฟล์สำรองข้อมูล',onclick:()=>downloads.save({filename:'lights-backup.json',data:new Blob([JSON.stringify(lights)],{type:'application/json'})})}))
 }
+let again='';
 function detail(id,l){
- const[s]=status(l);
- view.append(el('h2',{},id+' · '+s),el('p',{},l.name));
- const boxes=cfg.items.map(t=>{const c=el('input',{type:'checkbox'});view.append(el('label',{className:'chk'},c,t));return c});
- let who='';try{who=localStorage.getItem('who')||''}catch(e){}
- const by=el('input',{placeholder:'ชื่อผู้ตรวจ',value:who}),note=el('textarea',{placeholder:'หมายเหตุ / อาการที่พบ'});
- const pics=el('input',{type:'file',accept:'image/*',multiple:true});
- by.setAttribute('list','people');view.append(el('datalist',{id:'people'},...cfg.people.map(value=>el('option',{value}))));
- const btn=el('button',{className:'go',textContent:'บันทึกผลตรวจ'});
- let confirmed=false;
- btn.onclick=async()=>{
-  if(!by.value.trim())return $('#msg').textContent='ใส่ชื่อผู้ตรวจก่อน';
-  const fail=cfg.items.filter((_,i)=>!boxes[i].checked);
-  if(fail.length&&!confirmed){confirmed=true;btn.textContent=`ยืนยันบันทึกว่าชำรุด (ไม่ผ่าน ${fail.length} ข้อ)`;return}
-  try{localStorage.setItem('who',by.value.trim())}catch(e){}
-  btn.disabled=true;
-  const photos=[];
-  try{for(const f of assets?[...pics.files].slice(0,cfg.photos):[]){$('#msg').textContent='กำลังอัปโหลดรูป…';photos.push((await assets.upload(await shrink(f))).id)}}
-  catch(e){btn.disabled=false;return $('#msg').textContent='อัปโหลดรูปไม่สำเร็จ ลองใหม่ หรือเอารูปออกแล้วบันทึก'}
-  const rec={at:Date.now(),by:by.value.trim(),ok:!fail.length,fail,note:note.value.trim(),photos};
-  if(await save(id,{name:l.name,history:[rec,...(l.history||[])].slice(0,36)}))render();else btn.disabled=false};
+ const[st]=status(l),kind=st==='ปกติ'?'ok':st==='ชำรุด'?'bad':'wait',hist=l.history||[],last=hist[0];
+ const t=l.name.replace(/^ตึก\S+ ชั้น ?\d+/,'').trim()||l.name,i=t.indexOf(': '),floor=(l.name.match(/^ตึก\S+ ชั้น ?\d+/)||[''])[0].replace(/ชั้น ?/,'ชั้น ');
+ view.append(el('a',{className:'back',href:'#list'},'‹ กลับหน้ารายการ'),
+  el('div',{className:'card'},el('span',{className:'pill '+kind},st),el('h2',{},i<0?t:t.slice(0,i)),el('div',{},i<0?'':t.slice(i+2)),el('small',{},[floor,id].filter(Boolean).join(' · '))));
+ const done=again!==id&&last&&last.by!=='นำเข้าจากรายงาน'&&new Date(last.at).toDateString()===new Date().toDateString();
+ if(done){
+  const re=el('button',{className:'wide',textContent:'ตรวจจุดนี้ใหม่ (ถ้าบันทึกผิด)'});
+  re.onclick=()=>{again=id;$('#msg').textContent='';render()};
+  view.append(el('div',{className:'done '+(last.ok?'ok':'bad')},el('b',{},'✓ ตรวจแล้ววันนี้'),el('div',{},`ผล: ${last.ok?'ปกติ':'ชำรุด'} · ${last.by}`)),
+   el('p',{},el('small',{},'จุดต่อไป: ใช้กล้องสแกนป้าย QR ได้เลย')),re);
+ }else{
+  const btn=el('button',{className:'save'});let confirmed=false;
+  const boxes=[],failed=()=>cfg.items.filter((_,n)=>!boxes[n].checked);
+  const paint=()=>{const n=failed().length;confirmed=false;btn.className='save '+(n?'bad':'ok');btn.textContent=n?`บันทึกว่า “ชำรุด” (ไม่ผ่าน ${n} ข้อ)`:'บันทึกว่า “ปกติ”'};
+  const all=el('button',{className:'wide',textContent:'✓ ผ่านทุกข้อ'});
+  all.onclick=()=>{boxes.forEach(c=>c.checked=true);paint()};
+  view.append(el('h2',{},'1. ติ๊กข้อที่ผ่าน'),all);
+  for(const text of cfg.items){const c=el('input',{type:'checkbox',onchange:paint});boxes.push(c);view.append(el('label',{className:'chk'},c,text))}
+  let who='';try{who=localStorage.getItem('who')||''}catch(e){}
+  const by=el('input',{placeholder:'ชื่อผู้ตรวจ',value:who}),note=el('textarea',{rows:2,placeholder:'อาการที่พบ (ถ้ามี)'});
+  const pics=el('input',{type:'file',accept:'image/*',multiple:true});
+  by.setAttribute('list','people');
+  view.append(el('h2',{},'2. ชื่อผู้ตรวจ'),by,note,cfg.photos<1||!assets?'':el('label',{},`แนบรูป (ไม่เกิน ${cfg.photos} รูป)`,pics),
+   el('datalist',{id:'people'},...cfg.people.map(value=>el('option',{value}))),btn);
+  paint();
+  btn.onclick=async()=>{
+   if(!by.value.trim()){by.focus();return $('#msg').textContent='ใส่ชื่อผู้ตรวจก่อน',alertTop()}
+   const fail=failed();
+   if(fail.length&&!confirmed){confirmed=true;btn.textContent='กดอีกครั้งเพื่อยืนยัน “ชำรุด”';return}
+   try{localStorage.setItem('who',by.value.trim())}catch(e){}
+   btn.disabled=true;btn.textContent='กำลังบันทึก…';
+   const photos=[];
+   try{for(const f of assets?[...pics.files].slice(0,cfg.photos):[])photos.push((await assets.upload(await shrink(f))).id)}
+   catch(e){btn.disabled=false;paint();$('#msg').textContent='อัปโหลดรูปไม่สำเร็จ เอารูปออกแล้วลองใหม่';return alertTop()}
+   const rec={at:Date.now(),by:by.value.trim(),ok:!fail.length,fail,note:note.value.trim(),photos};
+   if(await save(id,{name:l.name,history:[rec,...hist].slice(0,36)})){again='';render();scrollTo(0,0)}else{btn.disabled=false;paint();alertTop()}};
+ }
+ const rows=hist.map(r=>el('div',{className:'hist '+(r.ok?'ok':'bad')},el('b',{},r.ok?'ปกติ':'ชำรุด'),el('small',{},`${when(r.at)} · ${r.by}`),r.note?el('div',{},r.note):'',
+  ...(r.photos||[]).filter(x=>x.startsWith('data:image/jpeg;base64,')||x.startsWith('https://drive.google.com/')).map(src=>el('img',{src,alt:'รูปการตรวจ',loading:'lazy'}))));
+ if(rows.length)view.append(el('h2',{},'ตรวจล่าสุด'),rows[0]);
+ if(rows.length>1)view.append(el('details',{className:'more'},el('summary',{},`ประวัติก่อนหน้า (${rows.length-1})`),...rows.slice(1)));
  const rename=el('input',{value:l.name}),ren=el('button',{textContent:'บันทึกชื่อ/ตำแหน่ง'}),del=el('button',{textContent:'ลบจุดนี้'});
  ren.onclick=async()=>{if(rename.value.trim()&&await save(id,{...l,name:rename.value.trim()}))render()};
  del.onclick=async()=>{if(!del.dataset.sure){del.dataset.sure=1;del.textContent='กดอีกครั้งเพื่อลบจุดและประวัติ';return}
   try{if(col)await col.doc(id).delete();const next={...lights};delete next[id];if(!col)localStorage.setItem('el',JSON.stringify(next));lights=next;location.hash='list'}catch(e){$('#msg').textContent='ลบไม่สำเร็จ'}};
- view.append(el('details',{},el('summary',{},'แก้ไข / ลบจุดติดตั้ง'),rename,ren,' ',del));
- view.append(el('p',{},el('small',{},'ติ๊กเฉพาะข้อที่ผ่าน')),by,note,cfg.photos<1?'':assets?el('label',{},`แนบรูป (ไม่เกิน ${cfg.photos} รูป)`,pics):el('p',{},el('small',{},'บัญชีหรือหน้าจอนี้แนบรูปไม่ได้')),btn,el('h2',{},'ประวัติการตรวจ'));
- for(const r of l.history||[])view.append(el('p',{},`${when(r.at)} · ${r.by} · ${r.ok?'ปกติ':'ชำรุด: '+r.fail.join(', ')}${r.note?' · '+r.note:''}`));
- for(const r of l.history||[])for(const p of r.photos||[])if(p.startsWith('data:image/jpeg;base64,')||p.startsWith('https://drive.google.com/'))view.append(el('figure',{},el('img',{src:p,alt:'รูปการตรวจ',loading:'lazy'}),el('figcaption',{},when(r.at))))
+ view.append(el('details',{className:'more'},el('summary',{},'แก้ไข / ลบจุดติดตั้ง'),rename,ren,' ',del));
 }
-addEventListener('hashchange',()=>{$('#msg').textContent='';render()});
+const alertTop=()=>$('#msg').scrollIntoView({block:'center'});
+addEventListener('hashchange',()=>{$('#msg').textContent='';again='';scrollTo(0,0);render()});
 window.claude?.use&&claude.use('downloads').then(d=>{downloads=d;if(d&&['#summary','#labels'].includes(location.hash))render()}).catch(()=>{});
 window.claude?.use&&claude.use('assets').then(a=>{assets=a;if(a&&lights[location.hash.slice(1)]&&!view.querySelector(':checked'))render()}).catch(()=>{});
 // ฐานข้อมูลกลาง Google Sheets
