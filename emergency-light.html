@@ -58,7 +58,11 @@ body.one main{padding-bottom:32px}
 <script>
 // ▼▼▼ วาง URL ของ Apps Script (ลงท้าย /exec) ไว้ระหว่างเครื่องหมาย ' ' ▼▼▼
 const API='https://script.google.com/macros/s/AKfycbwEk7NK6WKco8EJ2GdQe0SJrnLyfWCsPidG5tUBsYp3gf8Y-IVuceBn1wG0aF-bRCw9/exec';
-const BASE=location.href.split('#')[0];
+const BASE=location.href.split(/[?#]/)[0];
+// คนที่ไม่ได้เข้าสู่ระบบแล้วสแกนป้าย QR → ไปหน้าดูอย่างเดียวของจุดนั้น
+(()=>{const id=decodeURIComponent(location.hash.slice(1)).toUpperCase();
+ let key='';try{key=localStorage.getItem('key')||''}catch(e){}
+ if(!window.claude&&API&&!key&&!/[?&]staff\b/.test(location.search)&&/^[A-Z0-9-]{1,30}$/.test(id)&&!['LIST','LABELS','SUMMARY','SETUP'].includes(id))location.replace(new URL('summary.html#'+id,BASE))})();
 const DEF={title:'ตรวจไฟฉุกเฉิน',color:'',days:30,photos:3,label:'สแกนเพื่อตรวจ',qr:128,people:[],items:['ไฟแสดงสถานะ/ไฟชาร์จติดปกติ','กดปุ่ม Test แล้วหลอดติด','หลอดสว่างครบทุกดวง','แบตเตอรี่ไม่บวม ไม่มีคราบรั่ว','ติดตั้งแน่น ไม่มีสิ่งบัง และเสียบปลั๊กอยู่']};
 let cfg={...DEF},cfgCol=null;
 function apply(d){cfg={...DEF,...d};if(!Array.isArray(cfg.items)||!cfg.items.length)cfg.items=DEF.items;if(!Array.isArray(cfg.people))cfg.people=[];
@@ -209,19 +213,7 @@ async function labelPdf(all){
   pdf.addImage(c.toDataURL('image/png'),'PNG',8+(n%3)*65,8+Math.floor(n/3)*71,62,68,undefined,'FAST')}
  return{filename:'ป้าย-QR-ไฟฉุกเฉิน.pdf',data:pdf.output('blob')}
 }
-function shareBox(){
- const box=el('div',{className:'np'}),b=el('button',{className:'wide',textContent:'QR สำหรับเจ้าหน้าที่ภายนอก'});
- b.onclick=async()=>{b.disabled=true;try{
-   const url=await shareLink(),q=el('div');new QRCode(q,{text:url,width:520,height:520});
-   const c=el('canvas',{width:600,height:680}),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,600,680);x.drawImage(q.querySelector('canvas'),40,40);
-   x.fillStyle='#000';x.textAlign='center';x.font="600 30px 'IBM Plex Sans Thai',sans-serif";x.fillText('สแกนดูสรุปผลตรวจไฟฉุกเฉิน',300,620,560);
-   const png=el('img',{src:c.toDataURL('image/png'),alt:'QR หน้าสรุป'}),save=el('button',{className:'wide',textContent:'ดาวน์โหลดรูป QR'});
-   save.onclick=()=>c.toBlob(data=>downloads.save({filename:'QR-สรุปไฟฉุกเฉิน.png',data}));
-   box.replaceChildren(png,save,el('a',{href:url,target:'_blank',textContent:'เปิดดูหน้าสรุป'}))
-  }catch(e){b.disabled=false;$('#msg').textContent='สร้าง QR ไม่สำเร็จ ตรวจว่า Deploy สคริปต์เวอร์ชันใหม่แล้ว'}};
- box.append(b);return box}
 function summary(all){
- if(shareLink)view.append(shareBox());
  const months=[...new Set(all.flatMap(([,l])=>(l.history||[]).map(r=>ym(r.at))))].sort((a,b)=>b-a);
  if(!months.length)return view.append(el('p',{},'ยังไม่มีผลตรวจ บันทึกผลหรือนำเข้าไฟล์ก่อน'));
  if(!months.includes(+month))month=months[0];
@@ -382,7 +374,6 @@ addEventListener('hashchange',()=>{$('#msg').textContent='';again='';scrollTo(0,
 window.claude?.use&&claude.use('downloads').then(d=>{downloads=d;if(d&&['#summary','#labels'].includes(location.hash))render()}).catch(()=>{});
 window.claude?.use&&claude.use('assets').then(a=>{assets=a;if(a&&lights[location.hash.slice(1)]&&!view.querySelector(':checked'))render()}).catch(()=>{});
 // ฐานข้อมูลกลาง Google Sheets
-let shareLink=null;
 function sheetDb(){
  let key='';try{key=localStorage.getItem('key')||''}catch(e){}
  let version=0,last='',busy=false,onLights,onCfg,onErr;
@@ -401,7 +392,6 @@ function sheetDb(){
   busy=false}
  setInterval(()=>{if(!document.hidden&&(ready||!view.children.length))load()},30000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ready)load()});
- shareLink=async()=>new URL('summary.html',BASE).href+'#'+(await call({op:'viewlink'})).token;
  return{collection:name=>name==='lights'
   ?{doc:id=>({set:data=>write({op:'set',id,data}),delete:()=>write({op:'del',id})}),onSnapshot:(ok,err)=>{onLights=ok;onErr=err;load()}}
   :{doc:()=>({set:data=>write({op:'cfg',data}),onSnapshot:ok=>{onCfg=ok}})}}
