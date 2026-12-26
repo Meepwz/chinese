@@ -44,6 +44,8 @@ figure{margin:8px 0}img{max-width:100%;border-radius:6px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
+// ▼▼▼ วาง URL ของ Apps Script (ลงท้าย /exec) ไว้ระหว่างเครื่องหมาย ' ' ▼▼▼
+const API='https://script.google.com/macros/s/AKfycbwEk7NK6WKco8EJ2GdQe0SJrnLyfWCsPidG5tUBsYp3gf8Y-IVuceBn1wG0aF-bRCw9/exec';
 const BASE=location.href.split('#')[0];
 const DEF={title:'ตรวจไฟฉุกเฉิน',color:'',days:30,photos:3,label:'สแกนเพื่อตรวจ',qr:128,people:[],items:['ไฟแสดงสถานะ/ไฟชาร์จติดปกติ','กดปุ่ม Test แล้วหลอดติด','หลอดสว่างครบทุกดวง','แบตเตอรี่ไม่บวม ไม่มีคราบรั่ว','ติดตั้งแน่น ไม่มีสิ่งบัง และเสียบปลั๊กอยู่']};
 let cfg={...DEF},cfgCol=null;
@@ -300,18 +302,42 @@ function detail(id,l){
  view.append(el('details',{},el('summary',{},'แก้ไข / ลบจุดติดตั้ง'),rename,ren,' ',del));
  view.append(el('p',{},el('small',{},'ติ๊กเฉพาะข้อที่ผ่าน')),by,note,cfg.photos<1?'':assets?el('label',{},`แนบรูป (ไม่เกิน ${cfg.photos} รูป)`,pics):el('p',{},el('small',{},'บัญชีหรือหน้าจอนี้แนบรูปไม่ได้')),btn,el('h2',{},'ประวัติการตรวจ'));
  for(const r of l.history||[])view.append(el('p',{},`${when(r.at)} · ${r.by} · ${r.ok?'ปกติ':'ชำรุด: '+r.fail.join(', ')}${r.note?' · '+r.note:''}`));
- for(const r of l.history||[])for(const p of r.photos||[])if(p.startsWith('data:image/jpeg;base64,'))view.append(el('figure',{},el('img',{src:p,alt:'รูปการตรวจ',loading:'lazy'}),el('figcaption',{},when(r.at))))
+ for(const r of l.history||[])for(const p of r.photos||[])if(p.startsWith('data:image/jpeg;base64,')||p.startsWith('https://drive.google.com/'))view.append(el('figure',{},el('img',{src:p,alt:'รูปการตรวจ',loading:'lazy'}),el('figcaption',{},when(r.at))))
 }
 addEventListener('hashchange',()=>{$('#msg').textContent='';render()});
-window.claude&&claude.use('downloads').then(d=>{downloads=d;if(d&&['#summary','#labels'].includes(location.hash))render()}).catch(()=>{});
-window.claude&&claude.use('assets').then(a=>{assets=a;if(a&&lights[location.hash.slice(1)]&&!view.querySelector(':checked'))render()}).catch(()=>{});
+window.claude?.use&&claude.use('downloads').then(d=>{downloads=d;if(d&&['#summary','#labels'].includes(location.hash))render()}).catch(()=>{});
+window.claude?.use&&claude.use('assets').then(a=>{assets=a;if(a&&lights[location.hash.slice(1)]&&!view.querySelector(':checked'))render()}).catch(()=>{});
+// ฐานข้อมูลกลาง Google Sheets
+function sheetDb(){
+ let key='';try{key=localStorage.getItem('key')||''}catch(e){}
+ let version=0,last='',busy=false,onLights,onCfg,onErr;
+ const call=async body=>{const r=await fetch(API,{method:'POST',body:JSON.stringify({...body,key})});const j=await r.json();if(!j.ok)throw Error(j.error);return j};
+ const write=async body=>{version++;try{await call(body)}finally{version++}setTimeout(load,1500)};
+ const askKey=()=>{const i=el('input',{type:'password',placeholder:'รหัสผ่านของระบบ'}),b=el('button',{className:'go',textContent:'เข้าใช้งาน'});
+  b.onclick=()=>{key=i.value.trim();try{localStorage.setItem('key',key)}catch(e){}view.replaceChildren();$('#msg').textContent='กำลังโหลดข้อมูล…';load()};
+  view.replaceChildren(i,b)};
+ async function load(){
+  if(busy||!onLights)return;busy=true;const v=version;
+  try{const j=await call({op:'load'});
+   if(v===version){const now=JSON.stringify([j.lights,j.config]);
+    if(now!==last){last=now;onCfg({exists:!!j.config,data:()=>j.config});onLights({docs:Object.entries(j.lights).map(([id,d])=>({id,data:()=>d}))})}
+    if($('#msg').textContent.startsWith('กำลังโหลด')||$('#msg').textContent.startsWith('โหลดข้อมูลไม่'))$('#msg').textContent=''}}
+  catch(e){if(e.message==='key'){ready=false;last='';$('#msg').textContent=key?'รหัสผ่านไม่ถูกต้อง':'ใส่รหัสผ่านเพื่อเข้าใช้งาน';askKey()}else onErr()}
+  busy=false}
+ setInterval(()=>{if(!document.hidden&&(ready||!view.children.length))load()},30000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ready)load()});
+ return{collection:name=>name==='lights'
+  ?{doc:id=>({set:data=>write({op:'set',id,data}),delete:()=>write({op:'del',id})}),onSnapshot:(ok,err)=>{onLights=ok;onErr=err;load()}}
+  :{doc:()=>({set:data=>write({op:'cfg',data})}),onSnapshot:ok=>{onCfg=ok}}}
+}
 (async()=>{
- let db=null;try{db=window.claude&&await claude.use('db')}catch(e){}
+ let db=null;try{db=window.claude?.use&&await claude.use('db')}catch(e){}
+ if(!db&&API)db=sheetDb();
  if(db){col=db.collection('lights');cfgCol=db.collection('settings');
   cfgCol.doc('main').onSnapshot(d=>{apply(d.exists?d.data():{});if(location.hash!=='#setup'&&!view.contains(document.activeElement)&&!view.querySelector(':checked'))render()},()=>{});
   col.onSnapshot(s=>{lights={};s.docs.forEach(d=>lights[d.id]=d.data());
    const first=!ready;ready=true;if(first)$('#msg').textContent='';
-   if(first||location.hash!=='#setup'&&!view.contains(document.activeElement)&&!view.querySelector(':checked')&&![...view.querySelectorAll('input[type=file]')].some(i=>i.files.length))render()},
+   if(first||location.hash!=='#setup'&&![...view.querySelectorAll('textarea')].some(t=>t.value)&&!view.contains(document.activeElement)&&!view.querySelector(':checked')&&![...view.querySelectorAll('input[type=file]')].some(i=>i.files.length))render()},
   ()=>$('#msg').textContent='โหลดข้อมูลไม่สำเร็จ ลองเปิดหน้าใหม่')
  }else{try{apply(JSON.parse(localStorage.getItem('cfg'))||{})}catch(e){}
   try{lights=JSON.parse(localStorage.getItem('el'))||{}}catch(e){}
