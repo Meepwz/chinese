@@ -45,6 +45,9 @@ body.one main{padding-bottom:32px}
 .kv{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line)}.kv span{color:var(--mute)}.kv b{text-align:right}
 .tag small{display:block;color:#000}.tag .tn{font-size:1.15rem;font-weight:600;line-height:1.35}.tag .tid{display:block}
 .del.edit{color:var(--exit);border-color:var(--exit);margin-right:6px}.editbox{padding:8px 14px 14px;border-top:1px solid var(--line)}
+.checks{margin-top:6px}.checks>div{display:flex;gap:8px;padding:5px 0;border-top:1px solid var(--line);line-height:1.45}.checks b{flex:none}.checks .y b{color:#00875a}.checks .n{color:#c9372c;font-weight:600}
+.kv span{flex:none;white-space:nowrap}
+@media screen and (max-width:800px){body{font-size:16px}main{padding-left:10px;padding-right:10px}.card{padding:12px}.point h2{font-size:1.3rem}.point .pos{font-size:1rem}.kv{padding:4px 0}.done{padding:12px}.done b{font-size:1.3rem}.more{padding:10px 12px}}
 @media print{*{print-color-adjust:exact;-webkit-print-color-adjust:exact}details::details-content{content-visibility:visible;display:block}:root{--ink:#000;--card:#fff;--line:#999}h1,nav,.np{display:none!important}body{background:#fff}.labels{grid-template-columns:repeat(3,1fr)}}
 </style></head><body><main>
 <h1 id="title">ตรวจไฟฉุกเฉิน</h1>
@@ -92,6 +95,13 @@ function nameForm(name,btnText,onSave){
   if(!await onSave([c(f),dept+(c(o)?': '+c(o):'')].filter(Boolean).join(' '))){b.disabled=false;alertTop()}};
  return el('div',{},fl,el('datalist',{id:'floors'},...floors.map(value=>el('option',{value}))),dl,ol,b)
 }
+// หัวข้อที่ผู้ตรวจตรวจในครั้งนั้น
+function checks(r){
+ const box=el('div',{className:'checks'}),line=(ok,t)=>el('div',{className:ok?'y':'n'},el('b',{},ok?'✓':'✗'),el('span',{},t));
+ const fail=r.fail||[];
+ if(r.items&&r.items.length){box.append(el('small',{},`หัวข้อที่ตรวจ: ผ่าน ${r.items.length-fail.length} จาก ${r.items.length} ข้อ`),...r.items.map(t=>line(!fail.includes(t),t)))}
+ else{box.append(el('small',{},r.by==='นำเข้าจากรายงาน'?'นำเข้าจากรายงาน ไม่มีผลรายหัวข้อ':'บันทึกก่อนอัปเดต ไม่ได้เก็บรายหัวข้อ'),...(r.by==='นำเข้าจากรายงาน'?[]:fail.map(t=>line(false,t))))}
+ return box}
 function status(l){const h=l.history&&l.history[0];
  if(!h)return['ยังไม่เคยตรวจ','var(--due)'];
  if(!h.ok)return['ชำรุด','var(--bad)'];
@@ -344,6 +354,7 @@ function detail(id,l){
   const re=el('button',{className:'wide',textContent:'ตรวจจุดนี้ใหม่ (ถ้าบันทึกผิด)'});
   re.onclick=()=>{again=id;$('#msg').textContent='';render()};
   view.append(el('div',{className:'done '+(last.ok?'ok':'bad')},el('b',{},'✓ ตรวจแล้ววันนี้'),el('div',{},`ผล: ${last.ok?'ปกติ':'ชำรุด'} · ${last.by}`)),
+   el('div',{className:'card'},checks(last)),
    el('p',{},el('small',{},'จุดต่อไป: ใช้กล้องสแกนป้าย QR ได้เลย')),re);
  }else{
   const btn=el('button',{className:'save'});let confirmed=false;
@@ -369,10 +380,10 @@ function detail(id,l){
    const photos=[];
    try{for(const f of assets?[...pics.files].slice(0,cfg.photos):[])photos.push((await assets.upload(await shrink(f))).id)}
    catch(e){btn.disabled=false;paint();$('#msg').textContent='อัปโหลดรูปไม่สำเร็จ เอารูปออกแล้วลองใหม่';return alertTop()}
-   const rec={at:Date.now(),by:by.value.trim(),ok:!fail.length,fail,note:note.value.trim(),photos};
+   const rec={at:Date.now(),by:by.value.trim(),ok:!fail.length,items:cfg.items.slice(),fail,note:note.value.trim(),photos};
    if(await save(id,{name:l.name,history:[rec,...hist].slice(0,36)})){again='';render();scrollTo(0,0)}else{btn.disabled=false;paint();alertTop()}};
  }
- const rows=hist.map(r=>el('div',{className:'hist '+(r.ok?'ok':'bad')},el('b',{},r.ok?'ปกติ':'ชำรุด'),el('small',{},`${when(r.at)} · ${r.by}`),r.note?el('div',{},r.note):'',
+ const rows=hist.map((r,n)=>el('div',{className:'hist '+(r.ok?'ok':'bad')},el('b',{},r.ok?'ปกติ':'ชำรุด'),el('small',{},`${when(r.at)} · ${r.by}`),r.note?el('div',{},r.note):'',done&&!n?'':checks(r),
   ...(r.photos||[]).filter(x=>x.startsWith('data:image/jpeg;base64,')||x.startsWith('https://drive.google.com/')).map(src=>el('img',{src,alt:'รูปการตรวจ',loading:'lazy'}))));
  if(rows.length)view.append(el('h2',{},'ตรวจล่าสุด'),rows[0]);
  if(rows.length>1)view.append(el('details',{className:'more'},el('summary',{},`ประวัติก่อนหน้า (${rows.length-1})`),...rows.slice(1)));
