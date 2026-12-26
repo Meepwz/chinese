@@ -340,27 +340,23 @@ function list(all,h){
  view.append(el('details',{className:'more'},el('summary',{},'＋ เพิ่มจุดติดตั้ง'),el('label',{className:'fld'},'รหัส QR',code),form),el('details',{className:'more'},el('summary',{},'นำเข้าจากไฟล์ Excel หรือไฟล์สำรอง'),file,...bulkTools()),el('button',{textContent:'ดาวน์โหลดไฟล์สำรองข้อมูล',onclick:()=>downloads.save({filename:'lights-backup.json',data:new Blob([JSON.stringify(lights)],{type:'application/json'})})}))
 }
 let again='';
-// ลบข้อมูลเก่าทีละมาก ก่อนนำเข้าไฟล์ใหม่ (ดาวน์โหลดไฟล์สำรองให้ก่อนทุกครั้ง)
+// ลบข้อมูลเก่าทีละมาก ก่อนนำเข้าไฟล์ใหม่
 let bulk=false;
 function bulkTools(){
  const run=async(what,step,ids)=>{
   if(bulk)return;
   if(!ids.length)return $('#msg').textContent='ไม่มีข้อมูลให้ลบ',alertTop();
-  if(clean(prompt(`${what} (${ids.length} จุด)\nระบบจะดาวน์โหลดไฟล์สำรองให้ก่อน\nพิมพ์คำว่า ลบ เพื่อยืนยัน`))!=='ลบ')return;
+  if(clean(prompt(`${what} (${ids.length} จุด)\nลบแล้วกู้คืนไม่ได้\nพิมพ์คำว่า ลบ เพื่อยืนยัน`))!=='ลบ')return;
   bulk=true;let done=0;
-  try{await downloads.save({filename:`lights-backup-${Date.now()}.json`,data:new Blob([JSON.stringify(lights)],{type:'application/json'})});
+  try{
    for(const id of ids){await step(id);$('#msg').textContent=`กำลังลบ ${++done} จาก ${ids.length} จุด อย่าปิดหน้านี้`}
    render();$('#msg').textContent=`ลบแล้ว ${done} จุด เลือกไฟล์ใหม่เพื่อนำเข้าได้เลย`}
   catch(e){render();$('#msg').textContent=`ลบได้ ${done} จาก ${ids.length} จุด ตรวจสอบการเชื่อมต่อแล้วลองใหม่`}
   bulk=false;alertTop()};
- const old=r=>r.by==='นำเข้าจากรายงาน';
- const imported=el('button',{className:'del',textContent:'ลบเฉพาะผลจาก Excel เก่า',onclick:()=>run('ลบผลตรวจที่นำเข้าจาก Excel เก็บจุดติดตั้งและผลตรวจจริงไว้',
-  async id=>{const l=lights[id];if(!await save(id,{...l,history:l.history.filter(r=>!old(r)),dropImported:true}))throw 0;delete lights[id].dropImported},
-  Object.keys(lights).filter(id=>(lights[id].history||[]).some(old)))});
  const everything=el('button',{className:'del',textContent:'ลบข้อมูลทั้งหมด',onclick:()=>run('ลบจุดติดตั้งและประวัติการตรวจทั้งหมด',
   async id=>{if(col)await col.doc(id).delete();const next={...lights};delete next[id];if(!col)localStorage.setItem('el',JSON.stringify(next));lights=next},
   Object.keys(lights))});
- return[el('p',{},el('small',{},'ลบข้อมูลเก่าก่อนนำเข้าไฟล์ใหม่')),imported,' ',everything]
+ return[el('p',{},el('small',{},'ลบข้อมูลเก่าก่อนนำเข้าไฟล์ใหม่')),everything]
 }
 // จุดที่เข้ามาจากหน้าสแกน QR
 const scanned=/[?&]scan=1\b/.test(location.search)?decodeURIComponent(location.hash.slice(1)).toUpperCase():'';
