@@ -65,10 +65,22 @@ const mon=m=>`${TH[m%12]} ${Math.floor(m/12)+543}`;
 // รายการนำเข้ามีแค่เดือน ไม่มีวันเวลาจริง
 const stamp=r=>r.by===IMP?mon(ym(r.at)):when(r.at);
 function record(r){
- return el('div',{className:'row'},el('b',{className:r.ok?'':'red'},r.ok?'✓ ปกติ':'✗ ชำรุด'),
-  el('div',{},el('small',{},r.by===IMP?`${stamp(r)} · นำเข้าจากรายงาน (ไม่มีชื่อผู้ตรวจ)`:`${stamp(r)} · ผู้ตรวจ: ${r.by}`)),
-  r.by===IMP?'':checks(r),r.note?el('div',{},'หมายเหตุ: '+r.note):'',
-  ...(r.photos||[]).filter(x=>x.startsWith('data:image/jpeg;base64,')||x.startsWith('https://drive.google.com/')).map(src=>el('img',{src,alt:'รูปการตรวจ',loading:'lazy'})))
+ const row=(...k)=>el('div',{className:'row'},...k);
+ if(r.by===IMP)return el('div',{},el('small',{},'จากรายงานเดิม · ไม่มีชื่อผู้ตรวจและผลรายหัวข้อ'),
+  row(el('span',{className:r.ok?'':'red'},r.ok?'✓ ปกติ':'✗ ชำรุด')),r.note?row('หมายเหตุ: '+r.note):'');
+ const d=new Date(r.at),fail=r.fail||[],items=r.items||[];
+ const pics=(r.photos||[]).filter(x=>x.startsWith('data:image/jpeg;base64,')||x.startsWith('https://drive.google.com/'));
+ return el('div',{},el('small',{},`${d.getDate()} ${TH[d.getMonth()]} ${d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})} น. · ผู้ตรวจ: ${r.by}`),
+  ...(items.length?items.map(t=>{const ok=!fail.includes(t);return row(ok?'✓ ':'✗ ',el('span',{className:ok?'':'red'},t))})
+   :[row(el('span',{className:r.ok?'':'red'},r.ok?'✓ ปกติ':'✗ ชำรุด'+(fail.length?': '+fail.join(', '):''))),row(el('small',{},'บันทึกก่อนอัปเดต ไม่ได้เก็บรายหัวข้อ'))]),
+  r.note?row('หมายเหตุ: '+r.note):'',
+  pics.length?el('details',{className:'row'},el('summary',{},`📷 รูปถ่าย ${pics.length} รูป`),...pics.map(src=>el('img',{src,alt:'รูปการตรวจ',loading:'lazy'}))):'')
+}
+// ใช้ผลที่ตรวจจริงก่อนข้อมูลนำเข้า ผลครั้งอื่นในเดือนเดียวกันพับไว้
+function monthView(list){
+ if(!list.length)return[el('div',{},'ไม่มีผลตรวจในเดือนนี้')];
+ const main=list.find(r=>r.by!==IMP)||list[0],rest=list.filter(r=>r!==main);
+ return[record(main),rest.length?el('details',{className:'row'},el('summary',{},`ผลตรวจอื่นในเดือนนี้ (${rest.length})`),...rest.map(record)):'']
 }
 // ชำรุดครั้งแรก จนถึงครั้งแรกที่ตรวจผ่านอีกครั้ง
 function defects(h){
@@ -95,7 +107,7 @@ function show({point,days,title},staff){
   const years=[];for(let y=Math.floor(first/12);y<=Math.floor(now/12);y++){const b=el('button',{textContent:y+543,onclick:()=>{year=y;sel=Math.min(y*12+11,now);paint()}});b.setAttribute('aria-pressed',y===year);years.push(b)}
   months.replaceChildren(el('h2',{},`การตรวจปี ${year+543}: ${done} จาก ${due} เดือน`),years.length>1?el('div',{className:'years'},...years):'',
    el('div',{className:'grid'},...cells),el('small',{},'แตะเดือนเพื่อดูรายละเอียด · นับตั้งแต่เดือนแรกที่มีข้อมูล'));
-  detail.replaceChildren(el('h2',{},mon(sel)),...(of(sel).length?of(sel).map(record):[el('div',{},'ไม่มีผลตรวจในเดือนนี้')]))
+  detail.replaceChildren(el('h2',{},mon(sel)),...monthView(of(sel)))
  }
  paint();
  const bad=defects(h);
@@ -103,10 +115,9 @@ function show({point,days,title},staff){
  view.replaceChildren(
   el('div',{className:'card head'},el('small',{},title),el('h1',{},i<0?t:t.slice(0,i)),el('div',{},i<0?'':t.slice(i+2)),el('small',{},[floor,point.id].filter(Boolean).join(' · '))),
   el('div',{className:'state '+kind},state),months,detail,
-  el('div',{className:'card'},el('h2',{},'ประวัติชำรุด'),...(bad.length?bad.map(d=>el('div',{className:'row'},
-    el('span',{className:'red'},'พบ '+stamp(d.found)),' '+(d.found.note||(d.found.fail||[]).join(', ')),
-    el('div',{},el('small',{},d.pass?'ตรวจผ่านอีกครั้ง '+stamp(d.pass):'ยังไม่มีผลตรวจผ่านหลังพบชำรุด')))):[el('div',{},'ไม่พบประวัติชำรุด')])),
-  staff)
+  el('div',{className:'card'},el('h2',{},'รายการชำรุดและการแก้ไข'),...(bad.length?bad.map(d=>{const f=d.found,t=new Date(f.at);return el('div',{className:'row'},
+    el('span',{className:'red'},'พบ '+(f.by===IMP?mon(ym(f.at)):`${t.getDate()} ${TH[t.getMonth()]}`)),' '+(f.note||(f.fail||[]).join(', ')),
+    el('div',{},el('small',{},d.pass?'สถานะ: ตรวจผ่านแล้ว '+stamp(d.pass):'สถานะ: ยังไม่มีผลตรวจผ่าน')))}):[el('div',{},'ไม่พบรายการชำรุด')])))
 }
 addEventListener('hashchange',load);
 load();
