@@ -66,7 +66,7 @@ const line=(ok,t)=>el('div',{className:ok?'row':'row n'},el('b',{},ok?'✓':'✗
 const info=(th,en,v)=>el('div',{className:'kv'},el('span',{},...bi(th,en)),el('b',{},v));
 function record(r){
  const note=r.note?el('div',{className:'row'},'หมายเหตุ: '+r.note):'';
- if(r.by===IMP)return el('div',{},el('small',{},'ข้อมูลจากรายงานเดิม · ไม่มีชื่อผู้ตรวจและผลรายหัวข้อ'),line(r.ok,r.ok?'ปกติ':'ชำรุด'),note);
+ if(r.by===IMP)return el('div',{},el('small',{},'จากรายงานเดิม'),line(r.ok,r.ok?'ปกติ':'ชำรุด'),note);
  const fail=r.fail||[],items=r.items||[];
  const pics=(r.photos||[]).filter(x=>x.startsWith('data:image/jpeg;base64,')||x.startsWith('https://drive.google.com/'));
  return el('div',{},el('small',{},`${when(r.at)} น. · ผู้ตรวจ: ${r.by}${r.via==='qr'?' · สแกนที่จุด':''}`),
@@ -117,12 +117,6 @@ function show({point,days,title},staff){
    el('small',{},d.pass?'สถานะ: ตรวจผ่านแล้ว '+(d.pass.by===IMP?stamp(d.pass):day(d.pass.at)):'สถานะ: ยังไม่แก้ไข')))});
  document.title=`${point.id} ${dept} · ${title}`;
  view.replaceChildren(
-  el('header',{className:'head'},el('small',{},title),el('h1',{},'บันทึกการตรวจสอบไฟฉุกเฉิน'),el('small',{},'Emergency Light Inspection Record')),
-  el('div',{className:'state '+kind,role:'status'},el('b',{},state),el('span',{},stateEn)),
-  el('div',{className:'card'},
-   info('ตรวจล่าสุด','Last inspected',last?(last.by===IMP?mon(ym(last.at)):day(last.at)):'-'),
-   info('ผู้ตรวจ','Inspector',!last?'-':last.by===IMP?'ไม่ระบุ (ข้อมูลเดิม)':last.by),
-   info('กำหนดครั้งถัดไป','Next due',!last?'-':last.by===IMP?mon(ym(last.at+days*864e5)):day(last.at+days*864e5))),
   el('div',{className:'card'},el('small',{},'จุดติดตั้ง · Location'),el('div',{className:'place'},dept),el('div',{},pos),
    info('ตึก / ชั้น','Building / Floor',floor||'-'),info('รหัสอุปกรณ์','Equipment ID',point.id),info('รอบการตรวจ','Interval',`ทุก ${days} วัน`)),
   months,detail,
