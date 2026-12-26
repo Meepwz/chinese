@@ -44,6 +44,7 @@ body.one main{padding-bottom:32px}
 .point h2{line-height:1.35;margin:0}.point .pos{font-size:1.15rem;margin-bottom:8px}.point .pill{display:inline-block;margin-top:8px}
 .kv{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line)}.kv span{color:var(--mute)}.kv b{text-align:right}
 .tag small{display:block;color:#000}.tag .tn{font-size:1.15rem;font-weight:600;line-height:1.35}.tag .tid{display:block}
+.del.edit{color:var(--exit);border-color:var(--exit);margin-right:6px}.editbox{padding:8px 14px 14px;border-top:1px solid var(--line)}
 @media print{*{print-color-adjust:exact;-webkit-print-color-adjust:exact}details::details-content{content-visibility:visible;display:block}:root{--ink:#000;--card:#fff;--line:#999}h1,nav,.np{display:none!important}body{background:#fff}.labels{grid-template-columns:repeat(3,1fr)}}
 </style></head><body><main>
 <h1 id="title">ตรวจไฟฉุกเฉิน</h1>
@@ -64,8 +65,13 @@ const BASE=location.href.split(/[?#]/)[0];
  let key='';try{key=localStorage.getItem('key')||''}catch(e){}
  if(!window.claude&&API&&!key&&!/[?&]staff\b/.test(location.search)&&/^[A-Z0-9-]{1,30}$/.test(id)&&!['LIST','LABELS','SUMMARY','SETUP'].includes(id))location.replace(new URL('summary.html#'+id,BASE))})();
 const DEF={title:'ตรวจไฟฉุกเฉิน',color:'',days:30,photos:3,label:'สแกนเพื่อตรวจ',qr:128,people:[],items:['ไฟแสดงสถานะ/ไฟชาร์จติดปกติ','กดปุ่ม Test แล้วหลอดติด','หลอดสว่างครบทุกดวง','แบตเตอรี่ไม่บวม ไม่มีคราบรั่ว','ติดตั้งแน่น ไม่มีสิ่งบัง และเสียบปลั๊กอยู่']};
+// ข้อความบนหน้าจอที่แก้ได้ในแท็บ “ตั้งค่า”
+const TEXT={list:'จุดติดตั้ง',labels:'ป้าย QR',summary:'สรุป',setup:'ตั้งค่า',bad:'ชำรุด',wait:'รอตรวจ',ok:'ปกติ',hint:'แตะช่องสีเพื่อดูเฉพาะกลุ่ม',search:'ค้นหารหัส แผนก หรือชั้น',total:'ทั้งหมด',unit:'ดวง'};
+const TEXT_NAME={list:'เมนูที่ 1',labels:'เมนูที่ 2',summary:'เมนูที่ 3',setup:'เมนูที่ 4',bad:'ช่องสีแดง',wait:'ช่องสีเทา',ok:'ช่องสีเขียว',hint:'คำแนะนำใต้ช่องสี',search:'ข้อความในช่องค้นหา',total:'คำนำหน้ายอดรวม',unit:'หน่วยนับ'};
+const T=k=>cfg.text?.[k]||TEXT[k];
 let cfg={...DEF},cfgCol=null;
 function apply(d){cfg={...DEF,...d};if(!Array.isArray(cfg.items)||!cfg.items.length)cfg.items=DEF.items;if(!Array.isArray(cfg.people))cfg.people=[];
+ for(const a of document.querySelectorAll('nav a'))a.textContent=T(a.getAttribute('href').slice(1));
  $('#title').textContent=document.title=cfg.title;const r=document.documentElement.style;
  for(const v of['--exit','--brand'])/^#[0-9a-f]{6}$/i.test(cfg.color)?r.setProperty(v,cfg.color):r.removeProperty(v)}
 let lights={},col=null,ready=false,assets={upload:blob=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok({id:r.result});r.onerror=no;r.readAsDataURL(blob)})},
@@ -247,12 +253,15 @@ function setup(){
  const items=field('เช็กลิสต์ (บรรทัดละ 1 ข้อ)',{rows:7,value:cfg.items.join('\n')},'textarea');
  const people=field('รายชื่อผู้ตรวจ (บรรทัดละ 1 ชื่อ)',{rows:4,value:cfg.people.join('\n')},'textarea');
  const label=field('ข้อความบนป้าย QR',{value:cfg.label}),qr=field('ขนาด QR (96–240)',{type:'number',min:96,max:240,value:cfg.qr});
+
+ view.append(el('h2',{},'ข้อความบนหน้าจอ'));
+ const texts=Object.entries(TEXT).map(([k,v])=>[k,field(TEXT_NAME[k],{value:T(k),placeholder:v})]);
  const lines=t=>t.value.split('\n').map(x=>x.trim()).filter(Boolean);
  const clamp=(v,a,b,d)=>v.value===''?d:Math.min(b,Math.max(a,Math.round(+v.value)));
  const put=async d=>{try{if(cfgCol)await cfgCol.doc('main').set(d);else localStorage.setItem('cfg',JSON.stringify(d));apply(d);render();$('#msg').textContent='บันทึกการตั้งค่าแล้ว'}
   catch(e){$('#msg').textContent='บันทึกไม่สำเร็จ ต้องเป็นเจ้าของหรือผู้แก้ไขจึงเปลี่ยนการตั้งค่าได้'}};
  const ok=el('button',{className:'go',textContent:'บันทึกการตั้งค่า'}),back=el('button',{textContent:'คืนค่าเริ่มต้น'});
- ok.onclick=()=>put({title:title.value.trim()||DEF.title,color:color.value,days:clamp(days,1,3650,30),photos:clamp(photos,0,6,3),items:lines(items).length?lines(items):DEF.items,people:lines(people),label:label.value.trim()||DEF.label,qr:clamp(qr,96,240,128)});
+ ok.onclick=()=>put({title:title.value.trim()||DEF.title,color:color.value,days:clamp(days,1,3650,30),photos:clamp(photos,0,6,3),items:lines(items).length?lines(items):DEF.items,people:lines(people),label:label.value.trim()||DEF.label,qr:clamp(qr,96,240,128),text:Object.fromEntries(texts.map(([k,i])=>[k,i.value.trim()||TEXT[k]]))});
  back.onclick=()=>{if(back.dataset.sure)put(DEF);else{back.dataset.sure=1;back.textContent='กดอีกครั้งเพื่อคืนค่าเริ่มต้น'}};
  view.append(el('p',{},ok,' ',back))
 }
@@ -267,34 +276,37 @@ function list(all,h){
  const kind=l=>{const t=status(l)[0];return t==='ปกติ'?'ok':t==='ชำรุด'?'bad':'wait'};
  const count={ok:0,bad:0,wait:0};for(const[,l]of all)count[kind(l)]++;
  const tiles=el('div',{className:'tiles'}),groups=el('div'),empty=el('p',{textContent:'ไม่พบรายการที่ค้นหา'});
- for(const[k,t,c]of[['bad','ชำรุด','s2'],['wait','รอตรวจ','s3'],['ok','ปกติ','s1']]){
+ for(const[k,t,c]of[['bad',T('bad'),'s2'],['wait',T('wait'),'s3'],['ok',T('ok'),'s1']]){
   const b=el('button',{className:c},el('b',{},String(count[k])),t);b.dataset.k=k;
   b.onclick=()=>{filter=filter===k?'':k;show()};tiles.append(b)}
- const find=el('input',{type:'search',placeholder:'ค้นหารหัส แผนก หรือชั้น',value:query});
+ const find=el('input',{type:'search',placeholder:T('search'),value:query});
  find.oninput=()=>{query=find.value;show()};
- const edit=el('button',{className:'link',textContent:manage?'เสร็จสิ้น':'ลบรายการ'});
+ const edit=el('button',{className:'link',textContent:manage?'เสร็จสิ้น':'แก้ไข / ลบรายการ'});
  edit.onclick=()=>{manage=!manage;render()};
  const floors={};
  for(const[id,l]of all){const f=(l.name.match(/^ตึก\S+ ชั้น ?\d+/)||['อื่น ๆ'])[0];(floors[f]||(floors[f]=[])).push([id,l])}
  for(const[f,rows]of Object.entries(floors)){
-  const box=el('section',{className:'group'},el('h3',{},f.replace(/ชั้น ?/,'ชั้น '),el('small',{},`${rows.length} ดวง`)));
+  const box=el('section',{className:'group'},el('h3',{},f.replace(/ชั้น ?/,'ชั้น '),el('small',{},`${rows.length} ${T('unit')}`)));
   for(const[id,l]of rows){
    const t=l.name.replace(f==='อื่น ๆ'?'':f,'').trim(),i=t.indexOf(': '),k=kind(l);
-   const a=el('a',{className:'row',href:'#'+id},el('span',{},el('b',{},i<0?t:t.slice(0,i)),el('small',{},(i<0?'':t.slice(i+2)+' · ')+id)),el('span',{className:'pill '+k},status(l)[0]));
+   const a=el('a',{className:'row',href:'#'+id},el('span',{},el('b',{},i<0?t:t.slice(0,i)),el('small',{},(i<0?'':t.slice(i+2)+' · ')+id)),el('span',{className:'pill '+k},k==='wait'?status(l)[0]:T(k)));
    const line=el('div',{className:'line'},a);line.dataset.k=k;line.dataset.q=(id+' '+l.name).toLowerCase();
    if(manage){const del=el('button',{className:'del',textContent:'ลบ'});
     del.onclick=async()=>{if(!del.dataset.sure){del.dataset.sure=1;del.textContent='ยืนยันลบ';setTimeout(()=>{delete del.dataset.sure;del.textContent='ลบ'},4000);return}
      del.disabled=true;
      try{if(col)await col.doc(id).delete();const next={...lights};delete next[id];if(!col)localStorage.setItem('el',JSON.stringify(next));lights=next;render();$('#msg').textContent='ลบ '+id+' แล้ว'}
      catch(e){del.disabled=false;$('#msg').textContent='ลบไม่สำเร็จ ตรวจสอบสิทธิ์และการเชื่อมต่อ'}};
-    line.append(del)}
+    const edit=el('button',{className:'del edit',textContent:'แก้ไข'});let form;
+    edit.onclick=()=>{if(form){form.remove();form=null;return}
+     form=el('div',{className:'editbox'},nameForm(l.name,'บันทึกชื่อ',async name=>{const ok=await save(id,{...l,name});if(ok)render();return ok}));line.after(form)};
+    line.append(edit,del)}
    box.append(line)}
   groups.append(box)}
  function show(){const q=query.trim().toLowerCase();let any=false;
   for(const b of tiles.children)b.setAttribute('aria-pressed',b.dataset.k===filter);
   for(const box of groups.children){let n=0;for(const x of box.querySelectorAll('.line')){x.hidden=!x.dataset.q.includes(q)||!!filter&&x.dataset.k!==filter;if(!x.hidden)n++}box.hidden=!n;if(n)any=true}
   empty.hidden=any||!all.length}
- if(all.length)view.append(tiles,el('p',{className:'hint'},'แตะช่องสีเพื่อดูเฉพาะกลุ่ม'),find,el('div',{className:'bar2'},el('span',{},`ทั้งหมด ${all.length} ดวง`),edit),groups,empty);
+ if(all.length)view.append(tiles,el('p',{className:'hint'},T('hint')),find,el('div',{className:'bar2'},el('span',{},`${T('total')} ${all.length} ${T('unit')}`),edit),groups,empty);
  else view.append(el('p',{},'ยังไม่มีจุดติดตั้ง เพิ่มจุดแรกหรือนำเข้าจาก Excel ด้านล่าง'));
  show();
  const nums=all.map(([id])=>+(id.match(/^EL-(\d+)$/)||[0,0])[1]);
