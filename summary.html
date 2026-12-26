@@ -15,6 +15,9 @@ main{max-width:640px;margin:auto;padding:16px}h1{font-size:1.5rem;line-height:1.
 .kv,.hist{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}.kv b{text-align:right}
 .hist b.ok,.hist b.bad{background:none;flex:none}.hist b.ok{color:#00875a}.hist b.bad{color:#c9372c}
 button,a.staff{font:inherit;display:block;width:100%;min-height:48px;margin-top:16px;text-align:center;color:var(--mute);background:none;border:0;text-decoration:underline}
+.checks{margin-top:6px}.checks>div{display:flex;gap:8px;padding:5px 0;border-top:1px solid var(--line);line-height:1.45}.checks b{flex:none}.checks .y b{color:#00875a}.checks .n{color:#c9372c;font-weight:600}
+.kv span{flex:none;white-space:nowrap}
+@media screen and (max-width:800px){body{font-size:16px}main{padding-left:10px;padding-right:10px}.card{padding:12px}.point h2{font-size:1.3rem}.point .pos{font-size:1rem}.kv{padding:4px 0}.done{padding:12px}.done b{font-size:1.3rem}.more{padding:10px 12px}}
 </style></head><body><main id="view" aria-live="polite"></main>
 <script>
 const API='https://script.google.com/macros/s/AKfycbwEk7NK6WKco8EJ2GdQe0SJrnLyfWCsPidG5tUBsYp3gf8Y-IVuceBn1wG0aF-bRCw9/exec';
@@ -37,6 +40,13 @@ async function load(){
   show(j,staff)
  }catch(e){if(n===seq)say('โหลดข้อมูลไม่สำเร็จ',el('button',{textContent:'ลองใหม่',onclick:load}),staff)}
 }
+// หัวข้อที่ผู้ตรวจตรวจในครั้งนั้น
+function checks(r){
+ const box=el('div',{className:'checks'}),line=(ok,t)=>el('div',{className:ok?'y':'n'},el('b',{},ok?'✓':'✗'),el('span',{},t));
+ const fail=r.fail||[];
+ if(r.items&&r.items.length){box.append(el('small',{},`หัวข้อที่ตรวจ: ผ่าน ${r.items.length-fail.length} จาก ${r.items.length} ข้อ`),...r.items.map(t=>line(!fail.includes(t),t)))}
+ else{box.append(el('small',{},r.by==='นำเข้าจากรายงาน'?'นำเข้าจากรายงาน ไม่มีผลรายหัวข้อ':'บันทึกก่อนอัปเดต ไม่ได้เก็บรายหัวข้อ'),...(r.by==='นำเข้าจากรายงาน'?[]:fail.map(t=>line(false,t))))}
+ return box}
 function show({point,days,title},staff){
  const h=point.history,last=h[0];
  const[kind,state]=!last?['wait','ยังไม่เคยตรวจ']:!last.ok?['bad','✗ ชำรุด']:Date.now()-last.at>days*864e5?['wait','ถึงกำหนดตรวจ']:['ok','✓ ปกติ'];
@@ -45,7 +55,7 @@ function show({point,days,title},staff){
  document.title=title;
  view.replaceChildren(el('p',{className:'mute'},title),el('div',{className:'state '+kind},state),
   el('div',{className:'card'},el('small',{},'จุดตรวจ'),el('h1',{},i<0?t:t.slice(0,i)),el('div',{},i<0?'':t.slice(i+2)),
-   kv('ตึก / ชั้น',floor||'-'),kv('รหัส QR',point.id),kv('ตรวจล่าสุด',last?when(last.at):'-'),kv('ผู้ตรวจ',last?last.by:'-')),
+   kv('ตึก / ชั้น',floor||'-'),kv('รหัส QR',point.id),kv('ตรวจล่าสุด',last?when(last.at):'-'),kv('ผู้ตรวจ',last?last.by:'-'),last?checks(last):''),
   h.length?el('div',{className:'card'},el('h2',{},'ประวัติการตรวจ'),...h.map(r=>el('div',{className:'hist'},el('span',{},when(r.at),el('br',{}),el('small',{},r.by)),el('b',{className:r.ok?'ok':'bad'},r.ok?'ปกติ':'ชำรุด')))):'',
   staff)
 }
