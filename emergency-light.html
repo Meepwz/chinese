@@ -328,7 +328,7 @@ function sheetDb(){
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ready)load()});
  return{collection:name=>name==='lights'
   ?{doc:id=>({set:data=>write({op:'set',id,data}),delete:()=>write({op:'del',id})}),onSnapshot:(ok,err)=>{onLights=ok;onErr=err;load()}}
-  :{doc:()=>({set:data=>write({op:'cfg',data})}),onSnapshot:ok=>{onCfg=ok}}}
+  :{doc:()=>({set:data=>write({op:'cfg',data}),onSnapshot:ok=>{onCfg=ok}})}}
 }
 (async()=>{
  let db=null;try{db=window.claude?.use&&await claude.use('db')}catch(e){}
