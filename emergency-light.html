@@ -48,7 +48,7 @@ body.one main{padding-bottom:32px}
 .checks{margin-top:6px}.checks>div{display:flex;gap:8px;padding:5px 0;border-top:1px solid var(--line);line-height:1.45}.checks b{flex:none}.checks .y b{color:#00875a}.checks .n{color:#c9372c;font-weight:600}
 .kv span{flex:none;white-space:nowrap}
 @media screen and (max-width:800px){body{font-size:16px}main{padding-left:10px;padding-right:10px}.card{padding:12px}.point h2{font-size:1.3rem}.point .pos{font-size:1rem}.kv{padding:4px 0}.done{padding:12px}.done b{font-size:1.3rem}.more{padding:10px 12px}}
-.card.point>small,.card.point h2,.card.point .pos{display:block;text-align:center}
+.card.point>small,.card.point h2,.card.point .pos{display:block;text-align:center}.card.point .pos{margin:0}.card.point .fl{text-align:center;color:var(--mute);margin-bottom:8px}
 @media print{*{print-color-adjust:exact;-webkit-print-color-adjust:exact}details::details-content{content-visibility:visible;display:block}:root{--ink:#000;--card:#fff;--line:#999}h1,nav,.np{display:none!important}body{background:#fff}.labels{grid-template-columns:repeat(3,1fr)}}
 </style></head><body><main>
 <h1 id="title">ตรวจไฟฉุกเฉิน</h1>
@@ -368,9 +368,9 @@ function detail(id,l){
  const[st]=status(l),kind=st==='ปกติ'?'ok':st==='ชำรุด'?'bad':'wait',hist=l.history||[],last=hist[0];
  const p=parts(l.name),info=(k,v)=>el('div',{className:'kv'},el('span',{},k),el('b',{},v));
  view.append(el('a',{className:'back',href:'#list'},'‹ กลับหน้ารายการ'),
-  el('div',{className:'card point'},el('small',{},'จุดตรวจ'),el('h2',{},p.dept),p.pos?el('div',{className:'pos'},p.pos):'',
-   info('ตึก / ชั้น',p.floor.replace(/ชั้น ?/,'ชั้น ')||'-'),info('รหัส QR',id),
-   info('ผู้ตรวจล่าสุด',last?last.by:'-'),info('ตรวจเมื่อ',last?when(last.at):'-'),
+  el('div',{className:'card point'},el('small',{},'จุดติดตั้ง · Location'),el('h2',{},p.dept),p.pos?el('div',{className:'pos'},p.pos):'',
+   el('div',{className:'fl'},p.floor),
+   info('ตรวจเมื่อ',last?when(last.at):'-'),
    el('span',{className:'pill '+kind},st)));
  const editBox=el('details',{className:'more'},el('summary',{},'✎ เพิ่ม / แก้ชื่อจุดตรวจ'),
   nameForm(l.name,'บันทึกชื่อจุดตรวจ',async name=>{const ok=await save(id,{...l,name});if(ok)render();return ok}));
