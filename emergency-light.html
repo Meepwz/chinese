@@ -40,6 +40,10 @@ button.save{color:#fff;border:0;font-size:1.2rem;margin-top:12px}button.save.ok,
 .done{color:#fff;border-radius:12px;padding:20px;text-align:center;margin-top:12px}.done b{display:block;font-size:1.6rem}
 .hist{background:var(--card);border-left:8px solid #00875a;padding:8px 12px;margin-bottom:8px}.hist.bad{border-color:#c9372c}.hist small{display:block}
 body.one main{padding-bottom:32px}
+.fld{display:block;font-size:.95rem;font-weight:600}.fld input{font-weight:400}
+.point h2{line-height:1.35;margin:0}.point .pos{font-size:1.15rem;margin-bottom:8px}.point .pill{display:inline-block;margin-top:8px}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line)}.kv span{color:var(--mute)}.kv b{text-align:right}
+.tag small{display:block;color:#000}.tag .tn{font-size:1.15rem;font-weight:600;line-height:1.35}.tag .tid{display:block}
 @media print{*{print-color-adjust:exact;-webkit-print-color-adjust:exact}details::details-content{content-visibility:visible;display:block}:root{--ink:#000;--card:#fff;--line:#999}h1,nav,.np{display:none!important}body{background:#fff}.labels{grid-template-columns:repeat(3,1fr)}}
 </style></head><body><main>
 <h1 id="title">ตรวจไฟฉุกเฉิน</h1>
@@ -64,6 +68,20 @@ let lights={},col=null,ready=false,assets={upload:blob=>new Promise((ok,no)=>{co
 downloads={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}};
 const $=s=>document.querySelector(s),view=$('#view');
 function el(tag,props,...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e}
+function parts(n){const f=(n.match(/^ตึก\S+ ชั้น ?\d+/)||[''])[0],t=n.slice(f.length).trim(),i=t.indexOf(': ');
+ return{floor:f,dept:i<0?t:t.slice(0,i),pos:i<0?'':t.slice(i+2)}}
+function nameForm(name,btnText,onSave){
+ const p=parts(name||''),floors=[...new Set(Object.values(lights).map(l=>parts(l.name).floor).filter(Boolean))].sort();
+ const field=(label,value,placeholder)=>{const i=el('input',{value,placeholder});return[i,el('label',{className:'fld'},label,i)]};
+ const[f,fl]=field('ตึก / ชั้น',p.floor,'เช่น ตึกเก่า ชั้น 2'),[d,dl]=field('ชื่อจุดตรวจ (แผนก/บริเวณ) *',p.dept,'เช่น แผนกบัญชี'),[o,ol]=field('ตำแหน่งติดตั้ง',p.pos,'เช่น หน้าบันไดหนีไฟ');
+ f.setAttribute('list','floors');
+ const b=el('button',{className:'go',textContent:btnText});
+ b.onclick=async()=>{const c=x=>clean(x.value),dept=c(d);
+  if(!dept){d.focus();return $('#msg').textContent='ใส่ชื่อจุดตรวจก่อน',alertTop()}
+  b.disabled=true;
+  if(!await onSave([c(f),dept+(c(o)?': '+c(o):'')].filter(Boolean).join(' '))){b.disabled=false;alertTop()}};
+ return el('div',{},fl,el('datalist',{id:'floors'},...floors.map(value=>el('option',{value}))),dl,ol,b)
+}
 function status(l){const h=l.history&&l.history[0];
  if(!h)return['ยังไม่เคยตรวจ','var(--due)'];
  if(!h.ok)return['ชำรุด','var(--bad)'];
@@ -117,7 +135,8 @@ function render(){
   const g=el('div',{className:'labels'});
   for(const[id,l]of all){const q=el('div',{className:'q'});
    new QRCode(q,{text:BASE+'#'+id,width:+cfg.qr,height:+cfg.qr});
-   g.append(el('div',{className:'tag'},el('b',{},cfg.label),q,el('b',{},id),el('div',{},l.name)))}
+   const p=parts(l.name);
+   g.append(el('div',{className:'tag'},el('div',{className:'tn'},p.dept),el('div',{},p.pos),el('small',{},p.floor),q,el('b',{className:'tid'},id),el('div',{},cfg.label)))}
   const dl=el('button',{className:'go np',textContent:'ดาวน์โหลดป้าย PDF'});
   dl.onclick=async()=>{dl.disabled=true;$('#msg').textContent='กำลังสร้างไฟล์ PDF…';
    try{await downloads.save(await labelPdf(all));$('#msg').textContent='บันทึกไฟล์แล้ว เปิดไฟล์แล้วสั่งพิมพ์ขนาด A4'}catch(e){$('#msg').textContent='ยังไม่ได้บันทึกไฟล์ กดดาวน์โหลดอีกครั้ง'}dl.disabled=false};
@@ -177,12 +196,16 @@ async function labelPdf(all){
  for(let i=0;i<all.length;i++){const[id,l]=all[i],n=i%12;if(i&&!n)pdf.addPage();
   x.fillStyle='#fff';x.fillRect(0,0,620,680);x.strokeStyle=x.fillStyle='#000';x.lineWidth=5;x.strokeRect(3,3,614,674);x.textAlign='center';
   const text=(t,y,size,w)=>{x.font=`${w} ${size}px 'IBM Plex Sans Thai',sans-serif`;x.fillText(t,310,y,590)};
-  text(cfg.label,52,36,600);
-  const q=el('div');new QRCode(q,{text:BASE+'#'+id,width:370,height:370});x.drawImage(q.querySelector('canvas'),125,75);
-  text(id,492,38,600);
-  x.font="400 28px 'IBM Plex Sans Thai',sans-serif";const lines=[''];
-  for(const{segment}of seg.segment(l.name)){const t=lines[lines.length-1];if(t&&x.measureText(t+segment).width>580)lines.push(segment);else lines[lines.length-1]=t+segment}
-  lines.slice(0,4).forEach((t,j)=>text(t.trim(),538+j*40,28,400));
+  const p=parts(l.name);
+  const wrap=(str,size,w,max)=>{x.font=`${w} ${size}px 'IBM Plex Sans Thai',sans-serif`;const out=[''];
+   for(const{segment}of seg.segment(str)){const t=out[out.length-1];if(t&&x.measureText(t+segment).width>570)out.push(segment);else out[out.length-1]=t+segment}
+   if(out.length>max){out.length=max;out[max-1]+='…'}return out.map(t=>t.trim()).filter(Boolean)};
+  let y=58;
+  for(const[str,size,w,max,h]of[[p.dept,46,600,2,54],[p.pos,30,400,2,38],[p.floor,28,400,1,36]])
+   for(const t of wrap(str,size,w,max)){text(t,y,size,w);y+=h}
+  const top=y-22,side=Math.min(370,590-top);
+  const q=el('div');new QRCode(q,{text:BASE+'#'+id,width:370,height:370});x.drawImage(q.querySelector('canvas'),310-side/2,top,side,side);
+  text(id,630,38,600);text(cfg.label,662,24,400);
   pdf.addImage(c.toDataURL('image/png'),'PNG',8+(n%3)*65,8+Math.floor(n/3)*71,62,68,undefined,'FAST')}
  return{filename:'ป้าย-QR-ไฟฉุกเฉิน.pdf',data:pdf.output('blob')}
 }
@@ -243,7 +266,12 @@ function setup(){
 }
 let filter='',query='',manage=false;
 function list(all,h){
- if(h!=='list')view.append(el('p',{},'ไม่พบรหัส '+h));
+ const newId=h.toUpperCase();
+ if(h!=='list'){
+  if(/^EL-\d{1,6}$/.test(newId)&&!lights[newId])view.append(el('div',{className:'card'},el('h2',{},'QR ใหม่: '+newId),el('p',{},'ยังไม่มีข้อมูล ใส่ชื่อจุดตรวจเพื่อเริ่มใช้งาน'),
+   nameForm('','บันทึกและเริ่มตรวจ',async name=>{const ok=await save(newId,{name,history:[]});if(ok){location.hash=newId;render()}return ok})));
+  else view.append(el('p',{},'ไม่พบรหัส '+h));
+ }
  const kind=l=>{const t=status(l)[0];return t==='ปกติ'?'ok':t==='ชำรุด'?'bad':'wait'};
  const count={ok:0,bad:0,wait:0};for(const[,l]of all)count[kind(l)]++;
  const tiles=el('div',{className:'tiles'}),groups=el('div'),empty=el('p',{textContent:'ไม่พบรายการที่ค้นหา'});
@@ -277,12 +305,12 @@ function list(all,h){
  if(all.length)view.append(tiles,el('p',{className:'hint'},'แตะช่องสีเพื่อดูเฉพาะกลุ่ม'),find,el('div',{className:'bar2'},el('span',{},`ทั้งหมด ${all.length} ดวง`),edit),groups,empty);
  else view.append(el('p',{},'ยังไม่มีจุดติดตั้ง เพิ่มจุดแรกหรือนำเข้าจาก Excel ด้านล่าง'));
  show();
- const code=el('input',{placeholder:'รหัส เช่น EL-001'}),name=el('input',{placeholder:'ตำแหน่ง เช่น ตึกเก่า ชั้น 2 หน้าบันได'});
- const add=el('button',{className:'go',textContent:'เพิ่มจุดติดตั้ง'});
- add.onclick=async()=>{const id=code.value.trim().toUpperCase();
-  if(!/^[A-Z0-9-]{1,30}$/.test(id)||['LIST','LABELS','SUMMARY','SETUP'].includes(id)||!name.value.trim())return $('#msg').textContent='ใส่รหัส (A-Z, 0-9, ขีดกลาง) และตำแหน่ง';
-  if(lights[id])return $('#msg').textContent='รหัสนี้มีแล้ว';
-  if(await save(id,{name:name.value.trim(),history:[]}))render()};
+ const nums=all.map(([id])=>+(id.match(/^EL-(\d+)$/)||[0,0])[1]);
+ const code=el('input',{value:'EL-'+String(Math.max(0,...nums)+1).padStart(3,'0')});
+ const form=nameForm('','เพิ่มจุดติดตั้ง',async name=>{const id=code.value.trim().toUpperCase();
+  if(!/^[A-Z0-9-]{1,30}$/.test(id)||['LIST','LABELS','SUMMARY','SETUP'].includes(id)){$('#msg').textContent='ใส่รหัส (A-Z, 0-9, ขีดกลาง)';return false}
+  if(lights[id]){$('#msg').textContent='รหัสนี้มีแล้ว';return false}
+  const ok=await save(id,{name,history:[]});if(ok)render();return ok});
  const file=el('input',{type:'file',accept:'.xlsx,.xls,.json'});
  file.onchange=async()=>{const f=file.files[0];if(!f)return;let data,isJson=/\.json$/i.test(f.name);
   try{data=Object.entries(isJson?JSON.parse(await f.text()):await fromExcel(f));if(!data.length)throw 0}
@@ -293,14 +321,20 @@ function list(all,h){
    if(!await save(id,d))break;
    $('#msg').textContent=`กำลังนำเข้า ${++done} จาก ${data.length} จุด`}
   render();$('#msg').textContent=`นำเข้า ${done} จุด ข้าม ${skip} จุด จากทั้งหมด ${data.length}`};
- view.append(el('details',{className:'more'},el('summary',{},'＋ เพิ่มจุดติดตั้ง'),code,name,add),el('details',{className:'more'},el('summary',{},'นำเข้าจากไฟล์ Excel หรือไฟล์สำรอง'),file),el('button',{textContent:'ดาวน์โหลดไฟล์สำรองข้อมูล',onclick:()=>downloads.save({filename:'lights-backup.json',data:new Blob([JSON.stringify(lights)],{type:'application/json'})})}))
+ view.append(el('details',{className:'more'},el('summary',{},'＋ เพิ่มจุดติดตั้ง'),el('label',{className:'fld'},'รหัส QR',code),form),el('details',{className:'more'},el('summary',{},'นำเข้าจากไฟล์ Excel หรือไฟล์สำรอง'),file),el('button',{textContent:'ดาวน์โหลดไฟล์สำรองข้อมูล',onclick:()=>downloads.save({filename:'lights-backup.json',data:new Blob([JSON.stringify(lights)],{type:'application/json'})})}))
 }
 let again='';
 function detail(id,l){
  const[st]=status(l),kind=st==='ปกติ'?'ok':st==='ชำรุด'?'bad':'wait',hist=l.history||[],last=hist[0];
- const t=l.name.replace(/^ตึก\S+ ชั้น ?\d+/,'').trim()||l.name,i=t.indexOf(': '),floor=(l.name.match(/^ตึก\S+ ชั้น ?\d+/)||[''])[0].replace(/ชั้น ?/,'ชั้น ');
+ const p=parts(l.name),info=(k,v)=>el('div',{className:'kv'},el('span',{},k),el('b',{},v));
  view.append(el('a',{className:'back',href:'#list'},'‹ กลับหน้ารายการ'),
-  el('div',{className:'card'},el('span',{className:'pill '+kind},st),el('h2',{},i<0?t:t.slice(0,i)),el('div',{},i<0?'':t.slice(i+2)),el('small',{},[floor,id].filter(Boolean).join(' · '))));
+  el('div',{className:'card point'},el('small',{},'จุดตรวจ'),el('h2',{},p.dept),p.pos?el('div',{className:'pos'},p.pos):'',
+   info('ตึก / ชั้น',p.floor.replace(/ชั้น ?/,'ชั้น ')||'-'),info('รหัส QR',id),
+   info('ผู้ตรวจล่าสุด',last?last.by:'-'),info('ตรวจเมื่อ',last?when(last.at):'-'),
+   el('span',{className:'pill '+kind},st)));
+ const editBox=el('details',{className:'more'},el('summary',{},'✎ เพิ่ม / แก้ชื่อจุดตรวจ'),
+  nameForm(l.name,'บันทึกชื่อจุดตรวจ',async name=>{const ok=await save(id,{...l,name});if(ok)render();return ok}));
+ view.append(editBox);
  const done=again!==id&&last&&last.by!=='นำเข้าจากรายงาน'&&new Date(last.at).toDateString()===new Date().toDateString();
  if(done){
   const re=el('button',{className:'wide',textContent:'ตรวจจุดนี้ใหม่ (ถ้าบันทึกผิด)'});
@@ -338,11 +372,10 @@ function detail(id,l){
   ...(r.photos||[]).filter(x=>x.startsWith('data:image/jpeg;base64,')||x.startsWith('https://drive.google.com/')).map(src=>el('img',{src,alt:'รูปการตรวจ',loading:'lazy'}))));
  if(rows.length)view.append(el('h2',{},'ตรวจล่าสุด'),rows[0]);
  if(rows.length>1)view.append(el('details',{className:'more'},el('summary',{},`ประวัติก่อนหน้า (${rows.length-1})`),...rows.slice(1)));
- const rename=el('input',{value:l.name}),ren=el('button',{textContent:'บันทึกชื่อ/ตำแหน่ง'}),del=el('button',{textContent:'ลบจุดนี้'});
- ren.onclick=async()=>{if(rename.value.trim()&&await save(id,{...l,name:rename.value.trim()}))render()};
+ const del=el('button',{textContent:'ลบจุดนี้'});
  del.onclick=async()=>{if(!del.dataset.sure){del.dataset.sure=1;del.textContent='กดอีกครั้งเพื่อลบจุดและประวัติ';return}
   try{if(col)await col.doc(id).delete();const next={...lights};delete next[id];if(!col)localStorage.setItem('el',JSON.stringify(next));lights=next;location.hash='list'}catch(e){$('#msg').textContent='ลบไม่สำเร็จ'}};
- view.append(el('details',{className:'more'},el('summary',{},'แก้ไข / ลบจุดติดตั้ง'),rename,ren,' ',del));
+ view.append(el('details',{className:'more'},el('summary',{},'ลบจุดติดตั้ง'),del));
 }
 const alertTop=()=>$('#msg').scrollIntoView({block:'center'});
 addEventListener('hashchange',()=>{$('#msg').textContent='';again='';scrollTo(0,0);render()});
