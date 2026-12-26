@@ -32,6 +32,12 @@ img{display:block;max-width:100%;border-radius:8px;margin-top:8px}
 .act{display:block;width:100%;min-height:52px;margin-bottom:10px;font-weight:600}
 .foot{text-align:center;padding:6px 0}a.staff{display:block;text-align:center;padding:12px;color:var(--mute);font-size:.85rem}
 @media print{@page{size:A4;margin:10mm}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}:root{--bg:#fff;--card:#fff;--ink:#000;--mute:#444;--line:#bbb}body{font-size:12px}main{max-width:none;padding:0}.np,a.staff{display:none!important}.card,.head,.state{break-inside:avoid}.grid{grid-template-columns:repeat(6,1fr)}.grid button{min-height:40px}details::details-content{content-visibility:visible;display:block}img{max-height:60mm}.en{display:inline;margin-left:6px}.kv,.row{padding:3px 0}.card,.head,.state{padding-top:8px;padding-bottom:8px;margin-bottom:6px}.state{margin-bottom:0}.state+.card{margin-bottom:6px}}
+body{text-align:center}.row{justify-content:center}.row>div{width:100%}
+.card{padding:10px}.place{font-size:1.15rem}
+.card .meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);margin-top:6px}
+.card .meta .kv{flex-direction:column;justify-content:flex-start;align-items:center;gap:2px;margin:0;border:0;padding:6px 2px 0}
+.card .meta .kv span{white-space:normal;font-size:.85rem;line-height:1.35}.card .meta .kv b{text-align:center;font-size:.95rem}
+.card .meta .en{font-size:.7rem}
 </style></head><body><main id="view" aria-live="polite"></main>
 <script>
 const API='https://script.google.com/macros/s/AKfycbwEk7NK6WKco8EJ2GdQe0SJrnLyfWCsPidG5tUBsYp3gf8Y-IVuceBn1wG0aF-bRCw9/exec';
@@ -117,15 +123,15 @@ function show({point,days,title},staff){
  const defectRows=bad.map(d=>{const f=d.found,x={f};return el('div',{className:'row'},el('div',{},
    el('div',{},el('span',{className:'red'},'พบ '+date(x)),' '+(f.note||(f.fail||[]).join(', ')||'ชำรุด')),
    el('small',{},d.pass?'สถานะ: ตรวจผ่านแล้ว '+(d.pass.by===IMP?stamp(d.pass):day(d.pass.at)):'สถานะ: ยังไม่แก้ไข')))});
+ let taps=0,tapAt=0;
+ view.onclick=e=>{const k=e.target.closest('.kv');if(!k||!k.textContent.includes('Equipment ID'))return;
+  taps=Date.now()-tapAt<800?taps+1:1;tapAt=Date.now();if(taps===3)location.href=staff.href};
  document.title=`${point.id} ${dept} · ${title}`;
  view.replaceChildren(
   el('div',{className:'card'},el('small',{},'จุดติดตั้ง · Location'),el('div',{className:'place'},dept),el('div',{},pos),
-   info('ตึก / ชั้น','Building / Floor',floor||'-'),info('รหัสอุปกรณ์','Equipment ID',point.id),info('รอบการตรวจ','Interval',`ทุก ${days} วัน`)),
+   el('div',{className:'meta'},info('ตึก / ชั้น','Building / Floor',floor||'-'),info('รหัสอุปกรณ์','Equipment ID',point.id),info('รอบการตรวจ','Interval',`ทุก ${days} วัน`))),
   months,detail,
-  oldOnly?'':el('div',{className:'card'},el('h2',{},'รายการชำรุดและการแก้ไข'),...(defectRows.length?defectRows:[el('div',{},'ไม่พบรายการชำรุดในประวัติ')])),
-  el('button',{className:'act np',textContent:'พิมพ์ / บันทึก PDF',onclick:()=>print()}),
-  el('div',{className:'foot'},el('small',{},'ข้อมูล ณ '+when(Date.now())+' น.')),
-  staff)
+  oldOnly?'':el('div',{className:'card'},el('h2',{},'รายการชำรุดและการแก้ไข'),...(defectRows.length?defectRows:[el('div',{},'ไม่พบรายการชำรุดในประวัติ')])))
 }
 addEventListener('hashchange',load);
 load();
