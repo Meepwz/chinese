@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>คิวงาน Pre-press</title>
+<style>
+:root{--bg:#eef1ef;--card:#fff;--ink:#14231c;--mute:#52625a;--line:#d5ddd8;--brand:#0b3d2e;--ok:#007a50;--no:#b92d22}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1a15;--card:#18261f;--ink:#e8f0ec;--mute:#a3b5ab;--line:#31453b;--no:#ff8a7f}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans Thai',sans-serif}
+main{max-width:960px;margin:auto;padding:10px}
+.head{background:var(--brand);color:#fff;border-radius:12px;padding:14px;margin-bottom:10px;text-align:center;font-size:1.25rem;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:10px}
+button,input,select,textarea{font:inherit;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);padding:6px 10px}
+button{cursor:pointer}button[aria-pressed=true]{border:2px solid var(--ink);font-weight:600}
+input,select,textarea{width:100%}label{display:block;margin-bottom:8px;font-size:.9rem;color:var(--mute)}
+.go{width:100%;background:var(--ok);color:#fff;font-weight:600}
+summary{cursor:pointer}.date{font-size:1.15rem;font-weight:600}.late{color:var(--no)}
+small{color:var(--mute);display:block}.msg{text-align:center;color:var(--no)}
+.scroll{overflow-x:auto;margin-bottom:10px}fieldset{border:0;margin:0;padding:0;min-width:0}
+.paper,.scroll h3{min-width:860px}.scroll h3{margin:0 0 4px;text-decoration:underline}
+.paper{border:3px solid #111;background:#fff;color:#111;color-scheme:light}
+.fr{display:flex;border-bottom:1px solid #777}.half{flex:1;display:flex;align-items:center;gap:4px;padding:2px 6px;min-width:0}.half+.half{border-left:1px solid #777}
+.paper .lb{white-space:nowrap}
+.paper input,.paper textarea{flex:1;width:40px;min-height:34px;border:0;border-radius:0;background:#e4e4e4;color:#111;padding:2px 6px}
+.paper .tk{display:flex;align-items:center;gap:4px;margin:0;color:#111;white-space:nowrap;font-size:1rem}
+.paper .tk input{flex:none;width:20px;min-height:20px}
+.log{white-space:pre-wrap;border-top:1px solid var(--line);padding:6px 0}
+/* แถบสีตามใบต้นฉบับ */
+.paper input,.paper textarea{background:transparent;border-bottom:1px dotted #bbb;-webkit-text-fill-color:#111;opacity:1}
+.paper :is([name=id],[name=job],[name=size],[name=paper],[name=layout],[name=sheetsize],[name=lpi],[name=gripper],[name=special]),
+.paper .tk:has([name=gloss]),.paper .tk:has([name=plateSize]:checked),.scroll h3 span{background:#d9d9d9;border-bottom-color:transparent;border-radius:4px}
+.paper .tk:has([name=gloss]),.paper .tk:has([name=plateSize]:checked){align-self:stretch;padding:0 12px}
+.paper .tk input{appearance:none;width:20px;height:20px;border:2px solid #111;border-radius:0;background:#fff;padding:0;text-align:center;line-height:16px;font-weight:700}
+.paper .tk input:checked::after{content:'✓'}
+.paper [name=cover]{flex:2}
+.scroll h3 span{padding:0 8px}
+.paper{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+@media(max-width:700px){
+body{font-size:17px}main{padding:8px}.head{font-size:1.3rem}
+.tabs{gap:4px}.tabs button{padding:4px 2px;font-size:1rem;min-height:48px}
+button,input,select,textarea{font-size:17px;min-height:48px}
+small{font-size:.9rem}summary{padding:10px 0}
+.card>button,.card details>button{width:100%;margin-top:6px}
+.scroll{overflow:visible}.paper,.scroll h3{min-width:0}
+.fr{display:block}.half{flex-wrap:wrap;padding:6px 8px;gap:6px}.half+.half{border-left:0;border-top:1px solid #777}
+.paper .lb{white-space:normal}
+.half:has(>[name=written],>[name=job]){display:grid;grid-template-columns:auto minmax(0,1fr)}
+.half:has(>[name=written],>[name=job])>input{width:100%}
+.paper input,.paper textarea{flex:1 1 150px;min-height:44px}
+.paper :is([name$=N],[name=cuts]){flex-basis:60px}
+.paper textarea{flex-basis:100%}
+.paper .tk{font-size:17px;min-height:44px}
+.paper .tk input{flex:none;min-height:22px;width:22px;height:22px}
+}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line)}.kv b{text-align:right;flex:none}.kv span{min-width:0;overflow-wrap:anywhere}
+@media(max-width:400px){.tabs button{font-size:.85rem}}
+</style></head><body><main>
+<div class="head">คิวงาน Pre-press</div>
+<div class="tabs" id="tabs"></div><div class="msg" id="msg" aria-live="polite"></div><div id="view"></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const ST=['รอตรวจรับ','รอคิว','กำลังทำปรู๊ฟ','รอลูกค้าอนุมัติ','แก้ไขครั้งที่ 1','แก้ไขครั้งที่ 2','แก้ไขครั้งที่ 3','แก้ไขครั้งที่ 4','แก้ไขครั้งที่ 5','แก้ไขครั้งที่ 6','กำลังทำเพลท','ปิดงาน'];
+const API=''; // วางลิงก์เว็บแอป Apps Script (ลงท้าย /exec) ตรงนี้
+const live=!!API;
+let pass='';
+async function rpc(fn,...args){
+ pass=pass||prompt('รหัสเข้าระบบ')||'';
+ const j=await(await fetch(API,{method:'POST',body:JSON.stringify({pass,fn,args})})).json();
+ if(!j.ok){if(j.error==='รหัสไม่ถูกต้อง')pass='';throw Error(j.error)}
+ return j.data;
+}
+let jobs=[],tab=0,busy=false,logs=[];
+const $=id=>document.getElementById(id);
+function el(tag,props,...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e}
+const demo={
+ list:()=>jobs,
+ add:j=>[...jobs,{...j,id:j.customer.toUpperCase()+'-ตัวอย่าง-'+(jobs.length+1),status:ST[0],owner:''}],
+ addMany:l=>[...jobs,...l.filter(j=>!jobs.some(o=>j.id?o.id===j.id:o.job===j.job&&o.plate===j.plate)).map((j,i)=>({...j,id:j.id||'ตัวอย่าง-'+(jobs.length+i+1),status:j.status||ST[0]}))],
+ update:(id,{who,...c})=>jobs.map(j=>{if(j.id!==id)return j;
+  const what=Object.keys(c).filter(k=>k!=='form'&&c[k]!==j[k]).map(k=>`${k}: ${j[k]||'-'} → ${c[k]||'-'}`).join('\n');
+  if(what)logs.push({id,who,what,at:new Date().toLocaleString('th-TH')});return{...j,...c}})
+};
+function call(fn,done,...a){
+ if(busy)return;busy=true;$('msg').textContent='กำลังทำงาน…';
+ const ok=r=>{busy=false;jobs=r;$('msg').textContent=live?'':'โหมดทดลอง: ข้อมูลจะหายเมื่อปิดหน้า';done&&done();paint()};
+ const bad=e=>{busy=false;$('msg').textContent='ไม่สำเร็จ: '+e.message};
+ if(live)rpc(fn,...a).then(ok,bad);else ok(demo[fn](...a));
+}
+const next=j=>j.status==='ปิดงาน'?'':['รอลูกค้าอนุมัติ','กำลังทำเพลท'].includes(j.status)?j.plate:j.proof||j.plate;
+const show=d=>d?new Date(d+'T00:00').toLocaleDateString('th-TH',{dateStyle:'medium'}):'ยังไม่ระบุวันที่';
+const today=()=>new Date().toLocaleDateString('en-CA');
+function field(label,name,props={},tag='input'){return el('label',{},label,el(tag,{name,...props}))}
+function inp(name,props={},tag='input'){return el(tag,{name,...props})}
+const half=(...k)=>el('div',{className:'half'},...k.map(x=>typeof x==='string'?el('span',{className:'lb'},x):x));
+const row=(...k)=>el('div',{className:'fr'},...(typeof k[0]==='string'||!k[0].classList.contains('half')?[half(...k)]:k));
+const tick=(name,text,type='checkbox',value='✓')=>el('label',{className:'tk'},inp(name,{type,value}),text);
+const num=(name,unit)=>[inp(name),unit];
+function sheetForm(){
+ const d=(n,p={})=>inp(n,{type:'date',...p});
+ return el('div',{className:'paper'},
+  row('วันที่เขียน:',d('written',{value:today()}),'Job PP no.',inp('pp'),'Job PE no.',inp('id',{placeholder:'เว้นว่าง = ออกเลขให้'}),'วันที่รับงาน:',d('received')),
+  row('ชื่องาน: *',inp('job',{required:true}),'ชื่อลูกค้า: *',inp('customer',{required:true}),'ชื่อ PE',inp('pe')),
+  row(half('ขนาดสำเร็จ:',...num('size','นิ้ว/มม.')),half('ขนาดกางออก:',...num('spread','นิ้ว/มม.'))),
+  row(half('จำนวนหน้า/เล่ม:',...num('pages','หน้า')),half('กระดาษที่ใช้พิมพ์:',...num('paper','แกรม'))),
+  row(half('ลักษณะการเลย์:',inp('layout')),half('การเข้าเล่ม:',inp('binding'),'การผ่า:',...num('cuts','มีด'))),
+  row(half('เผื่อเจียนรอบ:',...num('bleed','มม.')),half('ขนาดกระดาษ:',...num('sheetsize','นิ้ว'))),
+  row('เผื่อเจียนด้านนอก:',...num('outer','มม.')),
+  row('ยิงปรู๊ฟด้วยกระดาษ:',tick('gloss','อาร์ตมัน'),...num('glossN','ชุด'),tick('matte','อาร์ตด้าน'),...num('matteN','ชุด'),tick('bond','ปอนด์'),...num('bondN','ชุด')),
+  row('กำหนดส่งปรู๊ฟ:',d('proof',{min:today()})),
+  row(half('ทำเพลท:',inp('color')),half('ขนาดเม็ดสกรีน:',...num('lpi','LPI.'))),
+  row(half('ฟันจับเพลท:',inp('gripper')),half('พื้นที่สำหรับจับกระดาษ:',...num('grip','มม.'))),
+  row(half('จำนวนตัว/กรอบ:',...num('up','ตัว')),half('จำนวนกรอบ:',...num('frames','กรอบ'))),
+  row('ขนาดเพลท','ตัด1',tick('plateSize','1040x800','radio','1040x800'),'ตัด2',tick('plateSize','925x740','radio','925x740'),'ตัด3',tick('plateSize','945x700','radio','945x700')),
+  row('รวมเพลท',...num('total','แผ่น')),
+  row('กำหนดส่งเพลท *',d('plate',{required:true,min:today()}),inp('scale',{placeholder:'สเกลเลย์'}),inp('cover',{placeholder:'สีปก / สีพิเศษ'})),
+  row('คำสั่งพิเศษ:',inp('special',{rows:2},'textarea')),
+  row('ยิงเพลทซ่อมเพราะ',tick('worn','เพลทเสื่อมสภาพ'),tick('tech','เพลทหลุดเพราะช่าง'),'NCR:',inp('techNcr',{placeholder:'No. (ถ้ามี)'}),tick('prepress','ผิดพลาดจากพรีเพรส'),'NCR:',inp('preNcr',{placeholder:'No. (ถ้ามี)'})),
+  row('*หมายเหตุ:',inp('remark',{rows:2},'textarea')),
+  row(half('ผู้ขออนุมัติ: *',inp('by',{required:true})),half('ผู้อนุมัติ:',inp('approver'))));
+}
+const KEYS=['customer','job','size','spread','paper','color','proof','plate','by'];
+function fill(box,v){box.querySelectorAll('[name]').forEach(x=>{
+ if(x.type==='checkbox'||x.type==='radio')x.checked=v[x.name]===x.value;else x.value=v[x.name]||''});}
+const values=j=>({...JSON.parse(j.form||'{"special":""}'),...(j.form?{}:{special:j.note}),...Object.fromEntries(KEYS.map(k=>[k,j[k]])),id:j.id});
+const title=()=>el('h3',{},el('span',{},'ใบสั่งทำเพลทและDigital proof'));
+const back=()=>el('button',{type:'button',textContent:'‹ กลับ',onclick:paint});
+function form(old,pre){
+ const sheet=sheetForm(),who=el('input',{required:true});
+ const f=el('form',{},el('div',{className:'scroll'},title(),sheet),
+  old?el('label',{},'ชื่อผู้แก้ไข *',who):'',el('button',{className:'go'},old?'บันทึกการแก้ไข':'ส่งงานเข้าคิว'));
+ if(old){fill(sheet,values(old));sheet.querySelector('[name=id]').readOnly=true;
+  sheet.querySelectorAll('[type=date]').forEach(x=>x.removeAttribute('min'))}
+ if(pre)fill(sheet,pre);
+ f.onsubmit=e=>{e.preventDefault();const v=Object.fromEntries(new FormData(sheet.closest('form')));
+  if(v.proof&&v.proof>v.plate){$('msg').textContent='วันปรู๊ฟต้องไม่เกินวันเพลท';return}
+  const j={form:JSON.stringify(v)};KEYS.forEach(k=>j[k]=v[k].trim());
+  const note=[v.special,v.remark].filter(Boolean).join(' / ');
+  if(!old)return call('add',()=>tab=0,{...j,id:v.id.trim(),note});
+  const p=values(old);
+  if(v.special!==(p.special||'')||v.remark!==(p.remark||''))j.note=note;
+  call('update',null,old.id,{...j,who:who.value})};
+ return f;
+}
+function edit(j){$('view').replaceChildren(back(),form(j));}
+function view(j){
+ const box=el('fieldset',{disabled:true},sheetForm());fill(box,values(j));
+ $('view').replaceChildren(back(),el('div',{className:'scroll'},title(),box));
+}
+function history_(j){
+ const done=list=>$('view').replaceChildren(back(),el('div',{className:'card'},el('b',{},'ประวัติการแก้ไข '+j.id),
+  ...(list.length?list.map(x=>el('div',{className:'log'},el('small',{},`${x.at} · ${x.who}`),x.what)):[el('div',{},'ยังไม่มีการแก้ไข')])));
+ if(!live)return done(logs.filter(x=>x.id===j.id).reverse());
+ rpc('history',j.id).then(done,e=>$('msg').textContent='ไม่สำเร็จ: '+e.message);
+}
+const COLS={'ขนาดสำเร็จ':'size','ขนาดกางออก':'spread','กระดาษ':'paper','สี':'color','ผู้สั่งงาน':'by','ใบสั่งงาน':'form','เลขงาน':'id','ลูกค้า':'customer','ชื่องาน / P/N':'job','วันที่สั่ง':'ordered','วันที่ต้องการปรู๊ฟ':'proof','วันที่ต้องการเพลท':'plate','สถานะ':'status','ผู้รับผิดชอบ':'owner','หมายเหตุ':'note'};
+function toDate(v){
+ let y,m,d;
+ if(typeof v==='number'){const p=XLSX.SSF.parse_date_code(v);if(!p)return null;({y,m,d}=p)}
+ else{const x=String(v).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/);if(!x)return null;[d,m,y]=x.slice(1).map(Number);if(y<100)y+=y>=60?2500:2000}
+ if(y>2400)y-=543;
+ const t=new Date(y,m-1,d);
+ return t.getMonth()===m-1?t.toLocaleDateString('en-CA'):null;
+}
+function parse(buf){
+ const wb=XLSX.read(buf),ws=wb.Sheets['กรอกงาน']||wb.Sheets[wb.SheetNames[0]];
+ const a=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+ const at=a.findIndex(r=>r.includes('ลูกค้า')&&r.includes('ชื่องาน / P/N'));
+ if(at<0)throw Error('ไม่พบหัวตาราง "ลูกค้า" และ "ชื่องาน / P/N"');
+ const good=[],bad=[];
+ a.slice(at+1).forEach((r,i)=>{
+  const j={};a[at].forEach((h,c)=>{if(COLS[h])j[COLS[h]]=String(r[c]).trim()===''?'':r[c]});
+  if(!j.customer&&!j.job)return;
+  let why=!j.customer||!j.job?'ไม่มีลูกค้าหรือชื่องาน':'';
+  ['proof','plate'].forEach(k=>{if(j[k]){const d=toDate(j[k]);if(d)j[k]=d;else why='วันที่ไม่ถูกต้อง'}});
+  if(j.status&&!ST.includes(j.status))why='สถานะไม่ตรง';
+  delete j.ordered;
+  why?bad.push(`แถว ${at+i+2}: ${why}`):good.push(j);
+ });
+ return{good,bad};
+}
+function importer(){
+ const out=el('div'),input=el('input',{type:'file',accept:'.xlsx,.xls,image/*'});
+ input.onchange=async()=>{
+  try{
+   const file=input.files[0];if(!file)return;
+   if(file.type.startsWith('image/'))return await readPhoto(file,out);
+   const{good,bad}=parse(await file.arrayBuffer());
+   out.replaceChildren(el('p',{},`พร้อมนำเข้า ${good.length} งาน`),
+    ...good.map(j=>el('small',{},`${j.customer} · ${j.job} · ${show(next({...j,status:j.status||ST[0]}))}`)),
+    ...bad.map(t=>el('div',{className:'late'},t)),
+    good.length?el('button',{className:'go',onclick:()=>call('addMany',()=>tab=0,good)},'ยืนยันนำเข้า'):'');
+  }catch(e){out.replaceChildren(el('div',{className:'late'},'อ่านไฟล์ไม่ได้: '+e.message))}
+ };
+ return el('div',{className:'card'},el('label',{},'เลือกไฟล์ Excel หรือรูปใบสั่งงาน',input),out);
+}
+async function readPhoto(file,out){
+ if(!live){out.textContent='โหมดทดลองอ่านรูปไม่ได้ ต้องติดตั้งบน Apps Script ก่อน';return}
+ const img=await createImageBitmap(file),k=Math.min(1,2000/Math.max(img.width,img.height));
+ const c=el('canvas',{width:Math.round(img.width*k),height:Math.round(img.height*k)});
+ c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+ out.textContent='กำลังอ่านรูป…';
+ rpc('readImage',c.toDataURL('image/jpeg',0.9).split(',')[1]).then(v=>{
+   $('view').replaceChildren(back(),el('div',{className:'card late'},'ตรวจทุกช่องเทียบกับใบจริง และกรอกวันส่ง ก่อนกดส่งเข้าคิว'),form(null,v));
+  },e=>out.textContent='อ่านรูปไม่สำเร็จ: '+e.message);
+}
+let month='';
+const due=j=>j.plate||j.proof||'';
+const monthName=m=>m?new Date(m+'-01T00:00').toLocaleDateString('th-TH',{month:'long',year:'numeric'}):'ยังไม่ระบุวันส่ง';
+function summary(){
+ const months=[...new Set([today().slice(0,7),...jobs.map(j=>due(j).slice(0,7))])].sort().reverse();
+ if(!months.includes(month))month=today().slice(0,7);
+ const list=jobs.filter(j=>due(j).slice(0,7)===month).sort((a,b)=>due(a).localeCompare(due(b)));
+ const closed=list.filter(j=>j.status==='ปิดงาน').length;
+ const late=list.filter(j=>next(j)&&next(j)<today()).length;
+ const rev=list.filter(j=>j.status.startsWith('แก้ไข')).length;
+ const count=key=>Object.entries(list.reduce((m,j)=>(m[j[key]]=(m[j[key]]||0)+1,m),{}));
+ const box=(title,rows)=>el('div',{className:'card'},el('b',{},title),...(rows.length?rows.map(([a,b])=>el('div',{className:'kv'},el('span',{},a),el('b',{},String(b)))):[el('div',{},'ไม่มีงาน')]));
+ const pick=el('select',{onchange:e=>{month=e.target.value;paint()}},...months.map(m=>el('option',{value:m,selected:m===month},monthName(m))));
+ return el('div',{},el('label',{},'เดือน (ตามวันส่ง)',pick),
+  box('ภาพรวม',[['งานทั้งหมด',list.length],['ปิดงานแล้ว',closed],['ยังไม่ปิด',list.length-closed],['เลยกำหนด',late],['อยู่ระหว่างแก้ไข',rev]]),
+  box('แยกตามลูกค้า',count('customer')),box('แยกตามสถานะ',count('status')),
+  box('รายการงาน',list.map(j=>[`${j.id} · ${j.job}`,j.status])),
+  el('button',{textContent:'โหลดข้อมูลใหม่',onclick:()=>call('list')}));
+}
+function card(j){
+ const d=next(j),status=el('select',{name:'status'},...ST.map(s=>el('option',{selected:s===j.status},s)));
+ const owner=el('input',{value:j.owner||''}),proof=el('input',{type:'date',value:j.proof||''}),plate=el('input',{type:'date',value:j.plate||''}),note=el('textarea',{value:j.note||'',rows:3}),who=el('input',{});
+ const info=[['ผู้สั่ง',j.by],['ขนาดสำเร็จ',j.size],['กางออก',j.spread],['กระดาษ',j.paper],['สี',j.color]].filter(x=>x[1]).map(x=>el('div',{},x.join(': ')));
+ return el('div',{className:'card'},
+  el('div',{className:'date'+(d&&d<today()?' late':'')},d?'ส่ง '+show(d)+(d<today()?' (เลยกำหนด)':''):'ปิดงานแล้ว'),
+  el('div',{},j.job),el('small',{},`${j.id} · ${j.status}${j.owner?' · '+j.owner:''}`),
+  j.form?el('button',{textContent:'ดูใบสั่งงาน',onclick:()=>view(j)}):'',
+  el('details',{},el('summary',{},'รายละเอียด / อัปเดต'),...info,
+   el('label',{},'สถานะ',status),el('label',{},'ผู้รับผิดชอบ',owner),
+   el('label',{},'วันที่ต้องการปรู๊ฟ',proof),el('label',{},'วันที่ต้องการเพลท',plate),el('label',{},'หมายเหตุ',note),el('label',{},'ชื่อผู้แก้ไข *',who),
+   el('button',{className:'go',onclick:()=>{if(!who.value.trim()){$('msg').textContent='กรุณาใส่ชื่อผู้แก้ไข';who.focus();return}call('update',null,j.id,{who:who.value,status:status.value,owner:owner.value,proof:proof.value,plate:plate.value,note:note.value})}},'บันทึก'),
+   el('button',{onclick:()=>edit(j)},'แก้ไขใบสั่งงาน'),el('button',{onclick:()=>history_(j)},'ประวัติการแก้ไข')));
+}
+function paint(){
+ $('tabs').replaceChildren(...['คิวงาน','สั่งงาน','ปิดแล้ว','นำเข้า','สรุปงาน'].map((t,i)=>{
+  const b=el('button',{textContent:t,onclick:()=>{tab=i;paint()}});b.setAttribute('aria-pressed',i===tab);return b}));
+ if(tab===4)return $('view').replaceChildren(summary());
+ if(tab===3)return $('view').replaceChildren(importer());
+ if(tab===1)return $('view').replaceChildren(form());
+ const list=jobs.filter(j=>(j.status==='ปิดงาน')===(tab===2))
+  .sort((a,b)=>(next(a)||'9999').localeCompare(next(b)||'9999'));
+ $('view').replaceChildren(...(list.length?list.map(card):[el('div',{className:'card'},'ยังไม่มีงาน')]),
+  el('button',{textContent:'โหลดข้อมูลใหม่',onclick:()=>call('list')}));
+}
+paint();call('list');
+</script></body></html>
