@@ -2,6 +2,7 @@
 <html lang="th"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>คิวงาน Pre-press</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&display=swap">
 <style>
 :root{--bg:#eef1ef;--card:#fff;--ink:#14231c;--mute:#52625a;--line:#d5ddd8;--brand:#0b3d2e;--ok:#007a50;--no:#b92d22}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1a15;--card:#18261f;--ink:#e8f0ec;--mute:#a3b5ab;--line:#31453b;--no:#ff8a7f}}
@@ -180,19 +181,27 @@ function parse(buf){
  return{good,bad};
 }
 function importer(){
- const out=el('div'),input=el('input',{type:'file',accept:'.xlsx,.xls,image/*'});
+ const out=el('div'),input=el('input',{type:'file',multiple:true,accept:'.xlsx,.xls,image/*'});
  input.onchange=async()=>{
-  try{
-   const file=input.files[0];if(!file)return;
-   if(file.type.startsWith('image/'))return await readPhoto(file,out);
-   const{good,bad}=parse(await file.arrayBuffer());
-   out.replaceChildren(el('p',{},`พร้อมนำเข้า ${good.length} งาน`),
-    ...good.map(j=>el('small',{},`${j.customer} · ${j.job} · ${show(next({...j,status:j.status||ST[0]}))}`)),
-    ...bad.map(t=>el('div',{className:'late'},t)),
-    good.length?el('button',{className:'go',onclick:()=>call('addMany',()=>tab=0,good)},'ยืนยันนำเข้า'):'');
-  }catch(e){out.replaceChildren(el('div',{className:'late'},'อ่านไฟล์ไม่ได้: '+e.message))}
+  const files=[...input.files];if(!files.length)return;
+  if(files[0].type.startsWith('image/')){
+   if(files.length>1){out.textContent='หน้านี้อ่านรูปได้ทีละ 1 ใบ ถ้ามีหลายใบให้วางในโฟลเดอร์ Google Drive';return}
+   return readPhoto(files[0],out);
+  }
+  const good=[],bad=[];
+  for(const f of files){
+   try{const r=parse(await f.arrayBuffer());good.push(...r.good);bad.push(...r.bad.map(t=>`${f.name} ${t}`))}
+   catch(e){bad.push(`${f.name}: ${e.message}`)}
+  }
+  const problems=bad.map(t=>el('div',{className:'late'},t));
+  if(!good.length)return out.replaceChildren(...problems);
+  const before=jobs.length;
+  call('addMany',()=>{
+   const added=jobs.length-before,skip=good.length-added;
+   setTimeout(()=>$('msg').textContent=`เข้าคิวแล้ว ${added} งาน`+(skip?` · ข้ามงานซ้ำ ${skip}`:'')+(bad.length?` · ผิดพลาด: ${bad.join(', ')}`:''));
+   tab=0},good);
  };
- return el('div',{className:'card'},el('label',{},'เลือกไฟล์ Excel หรือรูปใบสั่งงาน',input),out);
+ return el('div',{className:'card'},el('label',{},'เลือกไฟล์ Excel (หลายไฟล์ได้) หรือรูปใบสั่งงาน เลือกแล้วเข้าคิวทันที',input),out);
 }
 async function readPhoto(file,out){
  if(!live){out.textContent='โหมดทดลองอ่านรูปไม่ได้ ต้องติดตั้งบน Apps Script ก่อน';return}
@@ -223,12 +232,12 @@ function summary(){
   box('รายการงาน',list.map(j=>[`${j.id} · ${j.job}`,j.status])),
   el('button',{textContent:'โหลดข้อมูลใหม่',onclick:()=>call('list')}));
 }
-function card(j){
+function card(j,n){
  const d=next(j),status=el('select',{name:'status'},...ST.map(s=>el('option',{selected:s===j.status},s)));
  const owner=el('input',{value:j.owner||''}),proof=el('input',{type:'date',value:j.proof||''}),plate=el('input',{type:'date',value:j.plate||''}),note=el('textarea',{value:j.note||'',rows:3}),who=el('input',{});
  const info=[['ผู้สั่ง',j.by],['ขนาดสำเร็จ',j.size],['กางออก',j.spread],['กระดาษ',j.paper],['สี',j.color]].filter(x=>x[1]).map(x=>el('div',{},x.join(': ')));
  return el('div',{className:'card'},
-  el('div',{className:'date'+(d&&d<today()?' late':'')},d?'ส่ง '+show(d)+(d<today()?' (เลยกำหนด)':''):'ปิดงานแล้ว'),
+  el('div',{className:'date'+(j.status!=='ปิดงาน'&&(!d||d<today())?' late':'')},j.status==='ปิดงาน'?'ปิดงานแล้ว':d?(n?`คิวที่ ${n} · `:'')+'ส่ง '+show(d)+(d<today()?' (เลยกำหนด)':''):'⚠ ยังไม่กำหนดวันส่ง'),
   el('div',{},j.job),el('small',{},`${j.id} · ${j.status}${j.owner?' · '+j.owner:''}`),
   j.form?el('button',{textContent:'ดูใบสั่งงาน',onclick:()=>view(j)}):'',
   el('details',{},el('summary',{},'รายละเอียด / อัปเดต'),...info,
@@ -243,10 +252,17 @@ function paint(){
  if(tab===4)return $('view').replaceChildren(summary());
  if(tab===3)return $('view').replaceChildren(importer());
  if(tab===1)return $('view').replaceChildren(form());
+ // ลำดับคิว: วันส่งใกล้สุดก่อน ถ้าวันเท่ากันงานที่เข้าก่อนได้ก่อน ส่วนงานไม่มีวันส่งแยกไว้บนสุดให้กรอกวัน
  const list=jobs.filter(j=>(j.status==='ปิดงาน')===(tab===2))
-  .sort((a,b)=>(next(a)||'9999').localeCompare(next(b)||'9999'));
- $('view').replaceChildren(...(list.length?list.map(card):[el('div',{className:'card'},'ยังไม่มีงาน')]),
+  .sort((a,b)=>(next(a)||'').localeCompare(next(b)||'')||(a.created||'').localeCompare(b.created||''));
+ const head=t=>el('h3',{className:'late'},t);
+ const noDate=tab===0?list.filter(j=>!next(j)):[],queue=list.filter(j=>!noDate.includes(j));
+ const out=[...(noDate.length?[head(`รอกำหนดวันส่ง ${noDate.length} งาน`),...noDate.map(j=>card(j)),el('h3',{},'คิวงาน')]:[]),
+  ...queue.map((j,i)=>card(j,tab===0?i+1:0))];
+ $('view').replaceChildren(...(out.length?out:[el('div',{className:'card'},'ยังไม่มีงาน')]),
   el('button',{textContent:'โหลดข้อมูลใหม่',onclick:()=>call('list')}));
 }
+// โหลดคิวใหม่ทุก 1 นาที (เฉพาะตอนดูคิวและไม่ได้เปิดรายละเอียดค้างไว้)
+setInterval(()=>{const v=$('view');if(live&&pass&&tab===0&&v.querySelector('details')&&!v.querySelector('details[open]'))call('list')},60000);
 paint();call('list');
 </script></body></html>
