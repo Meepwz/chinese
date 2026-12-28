@@ -79,7 +79,7 @@ small{font-size:.9rem}summary{padding:10px 0}
 .pill{display:inline-block;border-radius:99px;padding:1px 10px;font-size:.8rem;font-weight:600;margin:6px 6px 0 0;color:var(--accent);background:var(--soft);white-space:nowrap}
 .pill.wait,.pill.fix{color:var(--warn)}.pill.done{color:var(--ok)}
 .job>button{margin-top:10px}.job details{border-top:1px solid var(--line);margin-top:10px}
-.tool{display:flex;gap:8px;margin-bottom:10px}.tool button{width:auto;white-space:nowrap}
+.tool{display:flex;gap:8px;margin-bottom:10px}.tool button{width:auto;white-space:nowrap}.tool select{min-width:0;flex:1}
 .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px}
 .tile{margin:0;border-top:3px solid var(--accent)}.tile b{display:block;font-size:2rem;line-height:1.2}.tile span{color:var(--mute);font-size:.85rem}
 .tile.bad{border-top-color:var(--no)}.tile.bad b{color:var(--no)}.tile.fix{border-top-color:var(--warn)}.tile.done{border-top-color:var(--ok)}
@@ -230,6 +230,34 @@ function view(j){
 }
 const OUT=[['เลขงาน','id'],['ลูกค้า','customer'],['ชื่องาน / P/N','job'],['ขนาดสำเร็จ','size'],['ขนาดกางออก','spread'],['กระดาษ','paper'],['สี','color'],['ผู้สั่งงาน','by'],['วันที่ต้องการปรู๊ฟ','proof'],['วันที่ต้องการเพลท','plate'],['สถานะ','status'],['ผู้รับผิดชอบ','owner'],['หมายเหตุ','note'],['ใบสั่งงาน','form']];
 const dmy=d=>d?d.split('-').reverse().join('/'):'';
+// ช่องในใบสั่งงาน (คีย์, หัวคอลัมน์)
+const FORM=[['written','วันที่เขียน'],['received','วันที่รับงาน'],['pp','Job PP no.'],['pe','ชื่อ PE'],['pages','จำนวนหน้า/เล่ม'],['layout','ลักษณะการเลย์'],['binding','การเข้าเล่ม'],['cuts','การผ่า (มีด)'],['bleed','เผื่อเจียนรอบ (มม.)'],['outer','เผื่อเจียนด้านนอก (มม.)'],['sheetsize','ขนาดกระดาษ (นิ้ว)'],['gloss','ปรู๊ฟอาร์ตมัน'],['glossN','อาร์ตมัน (ชุด)'],['matte','ปรู๊ฟอาร์ตด้าน'],['matteN','อาร์ตด้าน (ชุด)'],['bond','ปรู๊ฟปอนด์'],['bondN','ปอนด์ (ชุด)'],['lpi','เม็ดสกรีน (LPI)'],['gripper','ฟันจับเพลท'],['grip','พื้นที่จับกระดาษ (มม.)'],['up','ตัว/กรอบ'],['frames','จำนวนกรอบ'],['plateSize','ขนาดเพลท'],['total','รวมเพลท (แผ่น)'],['scale','สเกลเลย์'],['cover','สีปก / สีพิเศษ'],['special','คำสั่งพิเศษ'],['worn','ซ่อม: เพลทเสื่อมสภาพ'],['tech','ซ่อม: หลุดเพราะช่าง'],['techNcr','NCR ช่าง'],['prepress','ซ่อม: พรีเพรสผิดพลาด'],['preNcr','NCR พรีเพรส'],['remark','หมายเหตุในใบสั่งงาน'],['approver','ผู้อนุมัติ']];
+function addSheet(wb,name,rows){
+ const ws=XLSX.utils.aoa_to_sheet(rows);
+ ws['!cols']=rows[0].map((_,i)=>({wch:Math.min(50,Math.max(10,...rows.map(r=>String(r[i]??'').length+2)))}));
+ XLSX.utils.book_append_sheet(wb,ws,name);
+}
+function exportAll(){
+ if(!window.XLSX){$('msg').textContent='ส่งออกไม่ได้: โหลดตัวสร้าง Excel ไม่สำเร็จ ลองรีเฟรชหน้า';return}
+ if(!jobs.length){$('msg').textContent='ยังไม่มีงานให้ส่งออก';return}
+ const done=j=>j.status==='ปิดงาน',late=j=>!done(j)&&next(j)&&next(j)<today();
+ const all=[...jobs].sort((a,b)=>(due(a)||'9999').localeCompare(due(b)||'9999'));
+ const queue=all.filter(j=>!done(j)).sort((a,b)=>(next(a)||'9999').localeCompare(next(b)||'9999')||(a.created||'').localeCompare(b.created||''));
+ const head=['เลขงาน','ลูกค้า','ชื่องาน / P/N','ขนาดสำเร็จ','ขนาดกางออก','กระดาษ','สี','ผู้สั่งงาน','วันปรู๊ฟ','วันเพลท','สถานะ','ผู้รับผิดชอบ','หมายเหตุ'];
+ const line=j=>[j.id,j.customer,j.job,j.size,j.spread,j.paper,j.color,j.by,dmy(j.proof),dmy(j.plate),label(j.status),j.owner,j.note].map(v=>v||'');
+ const count=f=>Object.entries(all.reduce((m,j)=>(m[f(j)]=(m[f(j)]||0)+1,m),{}));
+ let n=0;
+ const wb=XLSX.utils.book_new();
+ addSheet(wb,'สรุป',[['รายการ','จำนวน'],['งานทั้งหมด',all.length],['งานเสร็จแล้ว',all.filter(done).length],['ยังไม่เสร็จ',queue.length],['เลยกำหนด',all.filter(late).length],[],['แยกตามลูกค้า',''],...count(j=>j.customer||'-'),[],['แยกตามสถานะ',''],...count(j=>label(j.status)),[],['แยกตามเดือน (วันส่ง)',''],...count(j=>monthName(due(j).slice(0,7)))]);
+ addSheet(wb,'คิวงาน',[['คิวที่',...head],...queue.map(j=>[next(j)?++n:'รอกำหนดวัน',...line(j)])]);
+ addSheet(wb,'งานเสร็จ',[head,...all.filter(done).map(line)]);
+ addSheet(wb,'งานทั้งหมด',[head,...all.map(line)]);
+ addSheet(wb,'ใบสั่งงาน',[['เลขงาน','ชื่องาน / P/N',...FORM.map(x=>x[1])],...all.map(j=>{const v=values(j);return[j.id,j.job,...FORM.map(([k])=>v[k]||'')]})]);
+ // ชีตสำหรับนำเข้ากลับ (สำรองข้อมูล)
+ addSheet(wb,'กรอกงาน',[OUT.map(x=>x[0]),...all.map(j=>OUT.map(([,k])=>k==='proof'||k==='plate'?dmy(j[k]):j[k]||''))]);
+ XLSX.writeFile(wb,'คิวงาน_Prepress_'+today()+'.xlsx');
+}
+const allBtn=()=>el('button',{type:'button',className:'go',textContent:'⬇ ส่งออก Excel ทั้งหมด',onclick:exportAll});
 function exportExcel(list,name,box){
  if(!window.XLSX){$('msg').textContent='ส่งออกไม่ได้: โหลดตัวสร้าง Excel ไม่สำเร็จ ลองรีเฟรชหน้า';return}
  const wb=XLSX.utils.book_new();
@@ -330,7 +358,7 @@ function summary(){
   el('tbody',{},...list.map(j=>el('tr',{},el('td',{},j.id),el('td',{},j.job),el('td',{},j.customer||'-'),
    el('td',{className:next(j)&&next(j)<today()?'late':''},due(j)?show(due(j)):'ยังไม่ระบุ'),el('td',{},pill(j.status))))));
  const pick=el('select',{ariaLabel:'เดือน (ตามวันส่ง)',onchange:e=>{month=e.target.value;paint()}},...months.map(m=>el('option',{value:m,selected:m===month},monthName(m))));
- return el('div',{},el('div',{className:'tool'},pick,el('button',{textContent:'พิมพ์ / PDF',onclick:()=>print()}),el('button',{textContent:'รีเฟรช',onclick:()=>call('list')})),
+ return el('div',{},el('div',{className:'tool'},pick,allBtn(),el('button',{textContent:'พิมพ์ / PDF',onclick:()=>print()}),el('button',{textContent:'รีเฟรช',onclick:()=>call('list')})),
   el('h2',{className:'sec'},'สรุปงาน '+monthName(month)),
   el('div',{className:'tiles'},tile('งานทั้งหมด',list.length),tile('งานเสร็จแล้ว',closed,'done'),tile('อยู่ระหว่างแก้ไข',rev,'fix'),tile('เลยกำหนด',late,late?'bad':'')),
   el('div',{className:'two'},bars('แยกตามลูกค้า','customer'),bars('แยกตามสถานะ','status')),
@@ -367,7 +395,7 @@ function paint(){
  const noDate=tab===0?list.filter(j=>!next(j)):[],queue=list.filter(j=>!noDate.includes(j));
  const out=[...(noDate.length?[head(`รอกำหนดวันส่ง ${noDate.length} งาน`),...noDate.map(j=>card(j)),head('คิวงาน')]:[]),
   ...queue.map((j,i)=>card(j,tab===0?i+1:0))];
- const tools=tab===2&&list.length?el('div',{className:'tool'},el('button',{className:'go',textContent:'⬇ ส่งออก Excel',onclick:()=>exportExcel(list,'งานเสร็จแล้ว_'+today())}),el('button',{textContent:'พิมพ์ / PDF',onclick:()=>print()})):'';
+ const tools=el('div',{className:'tool'},allBtn(),tab===2?el('button',{textContent:'พิมพ์ / PDF',onclick:()=>print()}):'');
  $('view').replaceChildren(tools,...(out.length?out:[el('div',{className:'card'},tab===2?'ยังไม่มีงานที่เสร็จ':'ยังไม่มีงาน')]),
   el('button',{textContent:'โหลดข้อมูลใหม่',onclick:()=>call('list')}));
 }
