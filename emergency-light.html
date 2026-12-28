@@ -154,12 +154,17 @@ function render(){
  if(h==='labels'){
   const g=el('div',{className:'labels'});
   for(const[id,l]of all){const q=el('div',{className:'q'});
-   new QRCode(q,{text:BASE+'#'+id,width:+cfg.qr,height:+cfg.qr});
+   new QRCode(q,{text:BASE+'#'+id,width:+cfg.qr,height:+cfg.qr,correctLevel:QRCode.CorrectLevel.M});
    const p=parts(l.name);
    g.append(el('div',{className:'tag'},el('div',{className:'th'},'ไฟฉุกเฉิน · EMERGENCY LIGHT'),el('div',{className:'tn'},p.dept),el('div',{},p.pos),el('small',{},p.floor),q,el('b',{className:'tid'},id),el('div',{},cfg.label),el('small',{},'Scan for inspection record')))}
   const dl=el('button',{className:'go np',textContent:'ดาวน์โหลดป้าย PDF'});
   dl.onclick=async()=>{dl.disabled=true;$('#msg').textContent='กำลังสร้างไฟล์ PDF…';
-   try{await downloads.save(await labelPdf(all));$('#msg').textContent='บันทึกไฟล์แล้ว เปิดไฟล์แล้วสั่งพิมพ์ขนาด A4'}catch(e){$('#msg').textContent='ยังไม่ได้บันทึกไฟล์ กดดาวน์โหลดอีกครั้ง'}dl.disabled=false};
+   const want=only.value.toUpperCase().split(/[\s,]+/).filter(Boolean),pick=want.length?all.filter(([id])=>want.includes(id)):all;
+   if(!pick.length){$('#msg').textContent='ไม่พบรหัสที่ใส่';dl.disabled=false;return}
+   try{await downloads.save(await(size.value==='s'?labelPdf(pick):bigLabelPdf(pick,size.value)));$('#msg').textContent='บันทึกไฟล์แล้ว เปิดไฟล์แล้วสั่งพิมพ์ขนาด A4'}catch(e){$('#msg').textContent='ยังไม่ได้บันทึกไฟล์ กดดาวน์โหลดอีกครั้ง'}dl.disabled=false};
+  const size=el('select',{className:'btn'},...[['s','เล็ก · 12 ป้ายต่อ A4 · สแกนใกล้ประมาณ 30 ซม.'],['m','กลาง · 4 ป้ายต่อ A4 · สแกนได้ประมาณ 70 ซม.'],['l','ใหญ่ · 1 ป้ายต่อ A4 · สแกนได้ประมาณ 1.5 ม.']].map(([value,textContent])=>el('option',{value,textContent})));
+  const only=el('input',{placeholder:'เช่น EL-003, EL-006 (เว้นว่าง = ทุกจุด)'});
+  if(all.length)view.append(el('div',{className:'np'},el('label',{},'ขนาดป้าย ',size),el('label',{},'พิมพ์เฉพาะรหัส',only)));
   view.append(el('p',{className:'np'},!all.length?'ยังไม่มีป้าย เพิ่มจุดติดตั้งก่อน':downloads?dl:'หน้าจอนี้ดาวน์โหลดไฟล์ไม่ได้'),g)
  }else if(h==='summary')summary(all);
  else if(h==='setup')setup();
@@ -209,6 +214,24 @@ async function report(all,m){
   for(const t of['ผู้รายงาน ........................................   วันที่ ......./......./.......','ผู้ตรวจสอบ / อนุมัติ .............................   วันที่ ......./......./.......'])row(ws,[t],{merge:1,plain:1,h:30})}
  return{filename:`รายงานไฟฉุกเฉิน-${Math.floor(m/12)+543}-${String(m%12+1).padStart(2,'0')}.xlsx`,data:new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
 }
+// ป้ายใหญ่สำหรับจุดสูงหรือไกล: QR กินพื้นที่ 80% ของความกว้างป้าย
+async function bigLabelPdf(all,size){
+ await document.fonts.ready;
+ const{jsPDF}=window.jspdf,pdf=new jsPDF({unit:'mm',format:'a4'});
+ const per=size==='l'?1:4,w=size==='l'?190:95,h=w*1.4;
+ const c=el('canvas',{width:1000,height:1400}),x=c.getContext('2d');
+ for(let i=0;i<all.length;i++){const[id,l]=all[i],n=i%per,p=parts(l.name);if(i&&!n)pdf.addPage();
+  const text=(t,y,px,wt)=>{x.font=`${wt} ${px}px 'IBM Plex Sans Thai',sans-serif`;x.fillText(t,500,y,940)};
+  x.fillStyle='#fff';x.fillRect(0,0,1000,1400);x.strokeStyle='#000';x.lineWidth=6;x.strokeRect(3,3,994,1394);x.textAlign='center';
+  x.fillStyle=/^#[0-9a-f]{6}$/i.test(cfg.color)?cfg.color:'#00754a';x.fillRect(6,6,988,120);
+  x.fillStyle='#fff';text('ไฟฉุกเฉิน · EMERGENCY LIGHT',88,54,600);x.fillStyle='#000';
+  text(p.dept,215,72,600);text(p.pos,285,46,400);text(p.floor,345,42,400);
+  const q=el('div');new QRCode(q,{text:BASE+'#'+id,width:800,height:800,correctLevel:QRCode.CorrectLevel.M});
+  x.drawImage(q.querySelector('canvas'),100,415,800,800);
+  text(id,1300,70,600);text(cfg.label,1365,40,400);
+  pdf.addImage(c.toDataURL('image/png'),'PNG',per===1?10:8+(n%2)*99,per===1?15:8+Math.floor(n/2)*140,w,h,undefined,'FAST')}
+ return{filename:`ป้าย-QR-ไฟฉุกเฉิน-${size==='l'?'ใหญ่':'กลาง'}.pdf`,data:pdf.output('blob')}
+}
 async function labelPdf(all){
  await document.fonts.ready;
  const{jsPDF}=window.jspdf,pdf=new jsPDF({unit:'mm',format:'a4'});
@@ -226,7 +249,7 @@ async function labelPdf(all){
   for(const[str,size,w,max,h]of[[p.dept,46,600,2,54],[p.pos,30,400,2,38],[p.floor,28,400,1,36]])
    for(const t of wrap(str,size,w,max)){text(t,y,size,w);y+=h}
   const top=y-22,side=Math.min(370,572-top);
-  const q=el('div');new QRCode(q,{text:BASE+'#'+id,width:370,height:370});x.drawImage(q.querySelector('canvas'),310-side/2,top,side,side);
+  const q=el('div');new QRCode(q,{text:BASE+'#'+id,width:370,height:370,correctLevel:QRCode.CorrectLevel.M});x.drawImage(q.querySelector('canvas'),310-side/2,top,side,side);
   text(id,610,36,600);text(cfg.label,640,24,400);text('Scan for inspection record',665,20,400);
   pdf.addImage(c.toDataURL('image/png'),'PNG',8+(n%3)*65,8+Math.floor(n/3)*71,62,68,undefined,'FAST')}
  return{filename:'ป้าย-QR-ไฟฉุกเฉิน.pdf',data:pdf.output('blob')}
